@@ -34,7 +34,7 @@
 {"doc":"platforms/lg1/README.md#kernel-and-x-server-irix-53-and-65-what-the-model-needs-beyond-the-prom","grade":"named-only","row":100,"section":"Kernel and X server (IRIX 5.3 and 6.5): what the model needs beyond the PROM","state":"To do"}
 {"doc":"platforms/lg1/README.md#kernel-probe-and-initialisation","grade":"named-only","row":101,"section":"Kernel: probe and initialisation","state":"To do"}
 {"doc":"platforms/lg1/README.md#kernel-probe-and-initialisation","grade":"named-only","row":102,"section":"Kernel: probe and initialisation","state":"To do"}
-{"doc":"devices/vc1/README.md#how-the-chip-is-addressed","grade":"located","row":103,"section":"How the chip is addressed","state":"Partial"}
+{"doc":"devices/vc1/README.md#sram-loaders","grade":"understood","row":103,"section":"SRAM loaders","state":"Done"}
 {"doc":"platforms/lg1/README.md#kernel-probe-and-initialisation","grade":"named-only","row":104,"section":"Kernel: probe and initialisation","state":"To do"}
 {"doc":"platforms/lg1/README.md#kernel-probe-and-initialisation","grade":"named-only","row":105,"section":"Kernel: probe and initialisation","state":"To do"}
 {"doc":"platforms/lg1/README.md#kernel-probe-and-initialisation","grade":"named-only","row":106,"section":"Kernel: probe and initialisation","state":"To do"}
@@ -44,7 +44,7 @@
 {"doc":"platforms/lg1/README.md#kernel-and-x-server-irix-53-and-65-what-the-model-needs-beyond-the-prom","grade":"named-only","row":110,"section":"Kernel and X server (IRIX 5.3 and 6.5): what the model needs beyond the PROM","state":"To do"}
 {"doc":"platforms/lg1/README.md#what-irix-does-65-ip20boot-lg1a","grade":"named-only","row":111,"section":"What IRIX does (6.5 IP20boot `lg1.a`)","state":"To do"}
 {"doc":"platforms/lg1/README.md#what-irix-does-65-ip20boot-lg1a","grade":"named-only","row":112,"section":"What IRIX does (6.5 IP20boot `lg1.a`)","state":"To do"}
-{"doc":"devices/vc1/README.md#display-mode-xmap-table","grade":"named-only","row":113,"section":"Display-mode (XMAP) table","state":"To do"}
+{"doc":"devices/vc1/README.md#display-mode-xmap-table","grade":"understood","row":113,"section":"Display-mode (XMAP) table","state":"Done"}
 {"doc":"generated/c/rex1.h:663","grade":"named-only","row":118,"section":"","state":"To do"}
 {"doc":"devices/bt479/README.md#lg1_mapcolor","grade":"understood","row":119,"section":"`lg1_mapcolor`","state":"Done"}
 {"doc":"devices/bt479/README.md#lg2_mapcolor","grade":"understood","row":120,"section":"`lg2_mapcolor`","state":"Done"}
@@ -87,11 +87,11 @@
 {"doc":"devices/rex3/README.md#display-bus-mode-words-in-the-kernel","grade":"named-only","row":205,"section":"Display-bus mode words in the kernel","state":"To do"}
 {"doc":"devices/rex3/README.md#register-by-register","grade":"named-only","row":209,"section":"Register by register","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#which-hardware-map-a-colour-map-gets-nfbinstallhwcolormap-binary-established","grade":"named-only","row":246,"section":"Which hardware map a colour map gets: `nfbInstallHWColormap` [binary, established]","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":339,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":340,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":342,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":343,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":442,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":339,"section":"Server routines on the table path","state":"Done"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":340,"section":"Server routines on the table path","state":"Done"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":342,"section":"Server routines on the table path","state":"Done"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":343,"section":"Server routines on the table path","state":"Done"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":442,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/colormap-install.md#3-choosing-a-windows-display-id-and-mode-word","grade":"named-only","row":490,"section":"3. Choosing a window's display ID and mode word","state":"To do"}
 {"doc":"AGENTS.md#working-rules","grade":"named-only","row":636,"section":"Working rules","state":"To do"}
 {"doc":"platforms/lg1/README.md#x-server-how-it-reaches-the-board","grade":"named-only","row":712,"section":"X server: how it reaches the board","state":"To do"}
@@ -225,9 +225,9 @@
 {"doc":"platforms/lg1/README.md#x-server-the-colour-map-vc1-and-cursor","grade":"named-only","row":9253,"section":"X server: the colour map, VC1 and cursor","state":"To do"}
 {"doc":"platforms/lg1/README.md#x-server-the-colour-map-vc1-and-cursor","grade":"named-only","row":9254,"section":"X server: the colour map, VC1 and cursor","state":"To do"}
 {"doc":"platforms/lg1/window-move.md#what-repaints-the-area-the-window-left","grade":"named-only","row":9256,"section":"What repaints the area the window left","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9265,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9265,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/README.md#x-server-the-drawing-commands-it-issues","grade":"named-only","row":9266,"section":"X server: the drawing commands it issues","state":"To do"}
-{"doc":"devices/vc1/cursor.md#glyph-format","grade":"named-only","row":9270,"section":"Glyph format","state":"To do"}
+{"doc":"devices/vc1/cursor.md#glyph-format","grade":"understood","row":9270,"section":"Glyph format","state":"Done"}
 {"doc":"platforms/lg1/README.md#x-server-the-colour-map-vc1-and-cursor","grade":"named-only","row":9272,"section":"X server: the colour map, VC1 and cursor","state":"To do"}
 {"doc":"devices/rex1/getimage-and-stipple.md#0x2000ab-host-pixel-read-rexreadimage-0x5e30e644","grade":"understood","row":9273,"section":"0x2000ab: host pixel read (`rexReadImage`, 0x5e30e644)","state":"Done"}
 {"doc":"platforms/lg1/README.md#x-server-the-drawing-commands-it-issues","grade":"named-only","row":9275,"section":"X server: the drawing commands it issues","state":"To do"}
@@ -239,7 +239,7 @@
 {"doc":"devices/rex1/routines.md#x-server-and-demo","grade":"understood","row":9311,"section":"X server and demo","state":"Done"}
 {"doc":"platforms/lg1/README.md#kernel-and-x-server-irix-53-and-65-what-the-model-needs-beyond-the-prom","grade":"named-only","row":9313,"section":"Kernel and X server (IRIX 5.3 and 6.5): what the model needs beyond the PROM","state":"To do"}
 {"doc":"platforms/lg1/board-config-byte.md#who-reads-the-0x2c-word","grade":"named-only","row":9316,"section":"Who reads the +0x2c word","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9317,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9317,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9318,"section":"Selection","state":"To do"}
 {"doc":"platforms/lg1/board-config-byte.md#who-reads-the-0x2c-word","grade":"named-only","row":9319,"section":"Who reads the +0x2c word","state":"To do"}
 {"doc":"platforms/lg1/window-origin-and-clip.md#1-the-window-origin-xywin","grade":"named-only","row":9321,"section":"1. The window origin: `XYWIN`","state":"To do"}
@@ -260,25 +260,25 @@
 {"doc":"platforms/lg1/README.md#x-server-the-drawing-commands-it-issues","grade":"named-only","row":9479,"section":"X server: the drawing commands it issues","state":"To do"}
 {"doc":"platforms/lg1/README.md#x-server-the-drawing-commands-it-issues","grade":"named-only","row":9480,"section":"X server: the drawing commands it issues","state":"To do"}
 {"doc":"platforms/lg1/README.md#x-server-the-drawing-commands-it-issues","grade":"named-only","row":9481,"section":"X server: the drawing commands it issues","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9482,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9482,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9492,"section":"Selection","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9494,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9495,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9494,"section":"Server routines on the table path","state":"Done"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9495,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/colormap-install.md#3-choosing-a-windows-display-id-and-mode-word","grade":"named-only","row":9501,"section":"3. Choosing a window's display ID and mode word","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9504,"section":"Selection","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9506,"section":"Selection","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#3-choosing-a-windows-display-id-and-mode-word","grade":"named-only","row":9507,"section":"3. Choosing a window's display ID and mode word","state":"To do"}
 {"doc":"devices/rex1/routines.md#x-server-and-demo","grade":"understood","row":9510,"section":"X server and demo","state":"Done"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9512,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9517,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9512,"section":"Server routines on the table path","state":"Done"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9517,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/window-move.md#what-repaints-the-area-the-window-left","grade":"named-only","row":9522,"section":"What repaints the area the window left","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9525,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9525,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/colormap-install.md#the-call-chain-binary","grade":"named-only","row":9528,"section":"The call chain [binary]","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#the-call-chain-binary","grade":"named-only","row":9529,"section":"The call chain [binary]","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#which-hardware-map-a-colour-map-gets-nfbinstallhwcolormap-binary-established","grade":"named-only","row":9530,"section":"Which hardware map a colour map gets: `nfbInstallHWColormap` [binary, established]","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#the-call-chain-binary","grade":"named-only","row":9531,"section":"The call chain [binary]","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#the-call-chain-binary","grade":"named-only","row":9532,"section":"The call chain [binary]","state":"To do"}
-{"doc":"devices/vc1/README.md#how-the-chip-is-addressed","grade":"located","row":9673,"section":"How the chip is addressed","state":"Partial"}
+{"doc":"devices/vc1/README.md#sram-loaders","grade":"understood","row":9673,"section":"SRAM loaders","state":"Done"}
 {"doc":"platforms/lg1/window-move.md#the-copy-slot-224-rexcopywindow-0x5e4acf60","grade":"named-only","row":9674,"section":"The copy: slot 224, `rexCopyWindow` (0x5e4acf60)","state":"To do"}
 {"doc":"platforms/lg1/window-move.md#what-repaints-the-area-the-window-left","grade":"named-only","row":9714,"section":"What repaints the area the window left","state":"To do"}
 {"doc":"devices/rex3/colour-and-patterns.md#what-the-shipped-x-server-writes-at-depth-24","grade":"named-only","row":9716,"section":"What the shipped X server writes at depth 24","state":"To do"}
@@ -292,23 +292,23 @@
 {"doc":"platforms/lg1/window-move.md#what-repaints-the-area-the-window-left","grade":"named-only","row":9785,"section":"What repaints the area the window left","state":"To do"}
 {"doc":"devices/rex3/byte-lanes.md#what-the-drivers-do-on-a-big-endian-cpu","grade":"named-only","row":9796,"section":"What the drivers do on a big-endian CPU","state":"To do"}
 {"doc":"devices/vc2/README.md#irix-routines-that-drive-the-vc2","grade":"understood","row":9797,"section":"IRIX routines that drive the VC2","state":"Done"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9804,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
-{"doc":"devices/vc1/cursor.md#glyph-format","grade":"named-only","row":9806,"section":"Glyph format","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9804,"section":"Server routines on the table path","state":"Done"}
+{"doc":"devices/vc1/cursor.md#glyph-format","grade":"understood","row":9806,"section":"Glyph format","state":"Done"}
 {"doc":"devices/rex3/README.md#dma-and-descriptor-formats","grade":"named-only","row":9839,"section":"DMA and descriptor formats","state":"To do"}
 {"doc":"devices/rex3/host-pixels.md#rex3-host-pixels-hostrw-packing-and-the-x-servers-image-paths","grade":"named-only","row":9842,"section":"REX3 host pixels: HOSTRW packing and the X server's image paths","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9845,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9845,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9856,"section":"Selection","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9858,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9859,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9858,"section":"Server routines on the table path","state":"Done"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9859,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/colormap-install.md#3-choosing-a-windows-display-id-and-mode-word","grade":"named-only","row":9865,"section":"3. Choosing a window's display ID and mode word","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9868,"section":"Selection","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9870,"section":"Selection","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#3-choosing-a-windows-display-id-and-mode-word","grade":"named-only","row":9871,"section":"3. Choosing a window's display ID and mode word","state":"To do"}
 {"doc":"devices/rex1/routines.md#x-server-and-demo","grade":"understood","row":9875,"section":"X server and demo","state":"Done"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9877,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9882,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9877,"section":"Server routines on the table path","state":"Done"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9882,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/window-move.md#what-repaints-the-area-the-window-left","grade":"named-only","row":9887,"section":"What repaints the area the window left","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9890,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9890,"section":"Server routines on the table path","state":"Done"}
 {"doc":"platforms/lg1/colormap-install.md#the-call-chain-binary","grade":"named-only","row":9893,"section":"The call chain [binary]","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#the-call-chain-binary","grade":"named-only","row":9895,"section":"The call chain [binary]","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#which-hardware-map-a-colour-map-gets-nfbinstallhwcolormap-binary-established","grade":"named-only","row":9896,"section":"Which hardware map a colour map gets: `nfbInstallHWColormap` [binary, established]","state":"To do"}
@@ -316,7 +316,7 @@
 {"doc":"platforms/lg1/colormap-install.md#the-call-chain-binary","grade":"named-only","row":9898,"section":"The call chain [binary]","state":"To do"}
 {"doc":"devices/rex3/colour-and-patterns.md#what-the-shipped-x-server-writes-at-depth-24","grade":"named-only","row":9914,"section":"What the shipped X server writes at depth 24","state":"To do"}
 {"doc":"devices/rex3/colour-and-patterns.md#what-the-shipped-x-server-writes-at-depth-24","grade":"named-only","row":9918,"section":"What the shipped X server writes at depth 24","state":"To do"}
-{"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9935,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
+{"doc":"devices/vc1/did-xmap.md#server-routines-on-the-table-path","grade":"understood","row":9935,"section":"Server routines on the table path","state":"Done"}
 {"doc":"devices/rex3/byte-lanes.md#what-the-drivers-do-on-a-big-endian-cpu","grade":"named-only","row":9943,"section":"What the drivers do on a big-endian CPU","state":"To do"}
 {"doc":"questions/README.md#newport-24-bit-board-remaining-gaps","grade":"named-only","row":9945,"section":"Newport 24-bit board: remaining gaps","state":"To do"}
 {"doc":"devices/rex3/colour-and-patterns.md#what-the-shipped-x-server-writes-at-depth-24","grade":"named-only","row":9946,"section":"What the shipped X server writes at depth 24","state":"To do"}

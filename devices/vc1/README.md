@@ -1,6 +1,7 @@
 # VC1 video controller (Indigo Entry graphics board)
 
-Also looked up as: LG1 video controller, Indigo Entry VC1, the LSI Logic VC1 on the Entry board.
+Also looked up as: LG1 video controller, Indigo Entry VC1, LSI Logic VC1, `L1A6654`, `VC1A`, the display-ID (DID) and window-ID
+generator, the Entry cursor chip.
 
 The chip that generates video timing, the hardware cursor and the per-pixel display-mode lookup on the Indigo's Entry (LG1)
 graphics board, and holds the tables for them in a small external SRAM. Software reaches it only through the REX1 chip's
@@ -11,7 +12,8 @@ Grades follow [AGENTS.md](../../AGENTS.md). Sources: the IRIX 6.5 IP20 boot obje
 `initVC1`, `vc1LoadSRAM`, `initLg1Cursor`, `lightInitInfo`; member `light.o`, functions `lightPositionCursor`,
 `lightSetDisplayMode`, `light_read_displaymodes`, `light_read_scan`, `light_read_auxmapindex`), the IP20 PROMs 4.0.5D
 (070-8116-004) and 4.0.5G (070-8116-005), the NetBSD sgimips `light.c` and `lightreg.h` (public driver; names and the
-SYS_CTL bits), and a photograph of a board. MAME's `vc1.cpp` and `light.cpp` are notes from another project: where this page
+SYS_CTL bits), and a photograph of a board. Also the IRIX 6.5.7 source (the PROM library's LG1 init routine and the ide VC1 and VC1 SRAM tests) and the public header
+`sys/lg1hw.h` (revision 1.27, from the IRIX 4.0.5F root archive; register and bit names are its). MAME's `vc1.cpp` and `light.cpp` are notes from another project: where this page
 agrees with them it says so, and nothing here rests on them. Nothing was measured on a board.
 
 ## Quick answers
@@ -19,6 +21,8 @@ agrees with them it says so, and nothing here rests on them. Nothing was measure
 | Question | Answer | Grade |
 |---|---|---|
 | What is the VC1 SRAM entry format on Entry? | The display-ID tables: the frame table is one 16-bit big-endian pointer per screen row (768 rows, at `DID_EP`), each pointing at a line record of a 16-bit count n followed by n 16-bit entries `(x << 5) \| did`, the display ID of the pixels from x onward; a frame-table entry with bit 15 set is read back as a repeat count. Layout and packing in [display IDs](did-xmap.md#the-two-tables). The video-timing line and frame tables (SRAM 0x0000 and 0x0800) are byte strings the software loads whole; what each byte means (line type, count, sync polarity) is unknown: no shipped code interprets them and no VC1 data sheet is held. Would be settled by a VC1 data sheet. | display-ID entries established (packing) and inferred (direction of use); timing entries unknown |
+| How big is the SRAM? | The X server's loader reports an overflow for any load ending above 0x8000, so 32 KiB is what software allows for; the part size itself is unknown. [SRAM layout](#sram-layout) | established (the bound); inferred (size) |
+| What revision must a model report? | Window 3 register 5 with low bits 2 or more. 1 selects a different SRAM write order in the X server, 0 is skipped by the kernel. [Identity](#identity) | established (software paths) |
 | How wide are the registers, and where do the cursor and mode registers sit? | Widths in the [read-back table](#read-back-widths-the-prom-and-ide-power-on-tests); cursor registers 0x20 to 0x31 on the [cursor page](cursor.md). | established |
 
 ## Identity
@@ -31,7 +35,11 @@ agrees with them it says so, and nothing here rests on them. Nothing was measure
   result in the board info structure (byte 0x2a of what `lightInfo` copies out). The read is: `CONFIGSEL` 5, write 0 (address
   high); `CONFIGSEL` 4, write 5 (address low); `CONFIGSEL` 3, one microsecond, read `RWVC1`; revision = (value & 7) - 1. If the
   result is 0, `lightInit` prints a console warning and does not initialise the VC1 (`initVC1` is skipped). The diagnostic
-  `lg1_vc1regs` prints "VC1 Chip Revison %d". What value a real rev B returns: **unknown** (no recorded run).
+  `lg1_vc1regs` prints "VC1 Chip Revison %d". The PROM library computes the same value (**established**, IRIX source). In the
+  header's terms this is register 5, `CHIP_REVISION`, of the test register file (window 3). The value also reaches the X
+  server, whose SRAM loader writes bytes in a different order when it is 0 ([errata](#errata-and-driver-workarounds)), so a
+  model should return 2 to 7 in the low three bits. What value a real rev B returns: **unknown**; a read on a board would
+  settle it.
 
 ## How the chip is addressed
 
@@ -43,11 +51,11 @@ VC1 the selector value picks which of its eight windows the next `RWVC1` access 
 | 0 | internal register file | data port; each access moves to the next byte. The VC1's own address counter (below) is set first. |
 | 1 | display-mode (XMAP) table | same byte-at-a-time data port, over the mode table; 2-byte entries |
 | 2 | external SRAM | data port, byte at a time, address counter increments |
-| 3 | test | read returns the revision value above; writes never seen |
+| 3 | test registers, addressed by the counter: `CRC_SYNDROME` 0x00, `CRC_CONTROL` 0x03, `RAMTEST` 0x04, `CHIP_REVISION` 0x05 (names **established**, header) | only register 5 is read (the revision); no shipped code writes this window |
 | 4 | address, low byte | write the low 8 bits of the 16-bit address counter |
 | 5 | address, high byte | write the high 8 bits |
 | 6 | SYS_CTL | one byte of chip control |
-| 7 | unused | no shipped code selects it |
+| 7 | not named | the header defines no window 7 and no shipped code selects it |
 
 `vc1LoadSRAM` also reads the word at board offset 0x7fc after every SRAM data byte and discards it; no register is defined there, so a model must accept a read (any value) at 0x7fc without a fault. Every write stores the byte in `RWVC1` and then in its GO alias (offset + 0x800); the second store is what moves the byte to
 the chip. A read writes `CONFIGSEL`, reads the GO alias (discarding the result), waits, then reads `RWVC1` (the PROM and
@@ -61,18 +69,24 @@ back and read them, and check the address reads back as 0x1237 (inferred increme
 
 ## SYS_CTL (`CONFIGSEL` 6)
 
-Established as a byte; bit roles from NetBSD (established) and the kernel's use. `initVC1` ends by writing 0xfc. The
-PROM writes 0x03 first (video and cursor off), loads its tables, then writes 0xb9 at the end of its console initialisation;
-its blank/unblank routine (0xbfc2d430 in 4.0.5D) then clears bit 2 (blank) for a nonzero argument and sets it (unblank) for 0 using a read-modify-write
-(`CONFIGSEL` 6, read back, change bit 2, write back). The kernel's `initVC1` writes 3 first, then 0xfc.
+One byte. Bit names and polarity are **established** from the header; the two low bits are active low.
 
-| Bit | Value | Role | Grade |
-|---|---|---|---|
-| 2 | 0x04 | video output on (clear: blank) | established for the sense: the PROM's blank clears it and NetBSD turns video off by clearing it |
-| 3 | 0x08 | display-ID generator enable (the per-pixel lookup into the [display-mode table](did-xmap.md)) | inferred: both shipped values, 0xfc and 0xb9, set it and 0x03 clears it, and no code changes it alone. The sgi-origami engine gates display-ID output on it, which is inferred; the VC1 data sheet would settle it |
-| 4 | 0x10 | cursor generator (NetBSD name `CURSOR`) | inferred |
-| 5 | 0x20 | cursor displayed (NetBSD name `CURSOR_ON`) | inferred |
-| others | | 0xfc sets bits 7:2; 0x03 sets bits 1:0. Roles of bits 7:6 and 1:0: **unknown** | unknown |
+| Bit | Name | Set means | 0x03 (first write) | 0xfc (kernel) | 0xb9 (PROM) |
+|---|---|---|---|---|---|
+| 0 | `VC1_INTERRUPT` | interrupt off | off | on | off |
+| 1 | `VC1_VTG` | video timing generator off | off | on | on |
+| 2 | `VC1_VC1` | VC1 function on; clear blanks the screen | blank | on | blank |
+| 3 | `VC1_DID` | [display-ID generator](did-xmap.md) on | off | on | on |
+| 4 | `VC1_CURSOR` | cursor generator on | off | on | on |
+| 5 | `VC1_CURSOR_DISPLAY` | cursor shown | off | on | on |
+| 6 | `VC1_GENSYNC` | genlock sync, by its name (**inferred**) | off | on | off |
+| 7 | `VC1_VIDEO` | video output, by its name (**inferred**) | off | on | on |
+
+The kernel's `initVC1` writes 3 first and 0xfc last. The PROM writes 0x03, loads its tables, then writes 0xb9, and its
+blank/unblank routine (0xbfc2d430 in 4.0.5D) clears or sets bit 2 by read-modify-write. The PROM library and ide turn the
+screen off and on the same way, through `VC1_VC1` alone (**established**, IRIX source). Every value software writes with the
+screen on has bit 3 set, so what the chip shows with the display-ID generator off is unknown: no shipped software depends on
+it.
 
 ## Internal register file (`CONFIGSEL` 0)
 
@@ -83,17 +97,25 @@ consecutive bytes as one 16-bit big-endian value is inferred from the order they
 
 | Offset | Written by | Value at init | Reading |
 |---|---|---|---|
-| 0x00 (2 bytes) | `initVC1` | 0x88, 0x00 | pointer to the video timing frame table (`VID_EP`): 0x8800 with its top bit cleared is 0x0800, where that table is loaded ([SRAM layout](#sram-layout)) - **inferred**; what bit 15 means is unknown, and the data sheet would settle it |
-| 0x14 (2 bytes) | `initVC1` | 0x1d, 0x00 | video enable control - **unknown** role beyond the write |
+| 0x00 (2 bytes) | `initVC1` | 0x88, 0x00 | `VID_EP`, pointer to the video timing frame table at SRAM 0x0800 ([SRAM layout](#sram-layout)), with bit 15 set. The PROM library sets bit 15 to work around a PAL timing fault of revision A (`VC1A`) parts - **established** (IRIX source) |
+| 0x14 (2 bytes) | `initVC1` | 0x1d, 0x00 | `VID_ENABLE`; what the value 0x1d00 enables is **unknown**, the data sheet would settle it |
 | 0x20 (2 bytes) | `initLg1Cursor` | 0x30, 0x00 | cursor glyph pointer: 0x3000 is the SRAM address `initLg1Cursor` clears, **inferred**; the X server sets 0x07, 0x00 (SRAM 0x0700), see [cursor](cursor.md) |
 | 0x22 (2 bytes) | `lightPositionCursor` | x + 0x8c - x hotspot, high byte then low | cursor x position (high, low); **established** as the location and the added constant 0x8c |
 | 0x24 (2 bytes) | `lightPositionCursor` | y + 0x27 - y hotspot, high then low | cursor y position; added constant 0x27 |
 | 0x26 | `initLg1Cursor` | 0x00 (after 0x02, 0x40, 0x02, 0x40 written to 0x22 to 0x25) | cursor mode - inferred; field split (bank, submap, mode) on the [cursor page](cursor.md) |
 | 0x40 (2 bytes) | `initVC1` | 0x40, 0x00 | display-id frame table pointer: matches `frametable` at SRAM 0x4000 - **inferred** |
 | 0x42 (2 bytes) | `initVC1` | 0x46, 0x00 | end of that table: SRAM 0x4600 is the end of the 0x600-byte `frametable` - **inferred** |
-| 0x44, 0x45 | `initVC1` | 0xcc, 0x04 | horizontal divide and modulus for the display-id generator - unknown role |
-| 0x60, 0x61 | `initVC1` | 0x01, 0x01 | blank-out controls for even and odd lines - unknown role |
-| 0x62 | read by `light_read_auxmapindex` | | auxiliary map index (read-back only) |
+| 0x44, 0x45 | `initVC1` | 0xcc, 0x04 | `DID_HOR_DIV` = 1024 / 5 and `DID_HOR_MOD` = 1024 % 5, the line width in fives (**established**, IRIX source) |
+| 0x60, 0x61 | `initVC1` | 0x01, 0x01 | `BLKOUT_EVEN`, `BLKOUT_ODD`; what they blank is **unknown**, the data sheet would settle it |
+| 0x62 | read by `light_read_auxmapindex` | | `AUXVIDEO_MAP`, auxiliary map index; the X server writes 0x31 ([display IDs](did-xmap.md#registers-window-0-address-counter-set-through-configsel-5-and-4)) |
+
+The header also names registers that neither the PROM nor the kernel init writes (**established** as names; widths and use
+**unknown**): `VID_LC` 0x02, `VID_SC` 0x04, `VID_TSA` 0x06, `VID_TSB` 0x07, `VID_TSC` 0x08, `VID_LP` 0x09, `VID_LS_EP` 0x0b,
+`VID_LR` 0x0d, `VID_FC` 0x10, `CUR_LY` 0x28, `CUR_YC` 0x2a, `CUR_XC` 0x2c, `CUR_CC` 0x2e, `CUR_RC` 0x30, `DID_LP` 0x46,
+`DID_LS_EP` 0x48, `DID_WC` 0x4a, `DID_RC` 0x4c, `DID_XL` 0x4e, `DID_XD5` 0x50, `DID_XM5` 0x51, `DID_DID` 0x52. One of them is
+read: the ide VC1 test, if `VC1_VC1` is on, reads `VID_LC` as a 16-bit value until it is 16 or less before it stops the chip
+(**established**, IRIX source; that it is the current scan line is **inferred** from that wait). A model that stores zeros
+there passes.
 
 The X server's different values for registers 0x40 to 0x45 and 0x60 to 0x63, the mode-word layout and how DIDs pick a colour-map bank are on [display IDs and the mode table](did-xmap.md); the cursor glyph format and colours are on [the cursor page](cursor.md).
 
@@ -156,7 +178,7 @@ would settle it.
 
 ## SRAM layout
 
-Established from `initVC1`, `vc1LoadSRAM` and `initLg1Cursor`. The kernel's highest address is 0x4800 + 0x8a, so the part holds at least 0x4900 bytes; the X server also uses 0x0700, 0x0900 to 0x0eff and a line table at 0x2000 or 0x5000, and the [cursor page](cursor.md) puts the kernel's readback bound at 0x10000, so a model should allow 64 KiB. The part size is **unknown**: no shipped code states it, and the part data sheet or the board schematic would settle it.
+Established from `initVC1`, `vc1LoadSRAM` and `initLg1Cursor`. The kernel's highest address is 0x4800 + 0x8a; the X server also uses 0x0700, 0x0900 to 0x0eff and a line table at 0x2000 or 0x5000. The X server's loader prints "vc1 sram overflow" for a load that ends above 0x8000 ([loaders](#sram-loaders)), so software allows for 32 KiB and a model that holds 32 KiB serves every shipped path (**inferred** as the size; the SRAM diagnostic tests only the first 0x2000 bytes). The part size itself and what the counter does past it are **unknown**; the board schematic would settle them.
 
 | SRAM address | Contents | Loaded from |
 |---|---|---|
@@ -175,15 +197,30 @@ before it), but no VC1 datasheet is held and no shipped code interprets the byte
 VC1 data sheet, then the Express VC1 headers in the techomancer `gr2` repository (a public reference, whose reading counts as
 exposure for the Express family only).
 
+### SRAM loaders
+
+- `vc1LoadSRAM` (`lg1.a(light_init.o)` 0x440), the kernel's: takes the register base, a source buffer, an SRAM address and a byte
+  count. It puts the address in the counter through selectors 5 and 4, selects window 2 and copies one byte at a time to the
+  SET and GO ports, reading board offset 0x7fc after each; it returns nothing. **Established** from the byte loop at 0x480 to 0x4a0.
+- `vc1LoadSRAM` (`lg1mc.so` 0x5f1f8790), the X server's: same job for 16-bit words, with three differences. A load that
+  ends above 0x8000 is reported with `ErrorF` and then done anyway. The odd and even bytes are reordered when the board
+  record's byte +10 (the VC1 revision) is 0. When done it parks the counter at 5, selects window 3, waits for the busy bit
+  (`CONFIGMODE` bit 0) and reads the revision register once. **Established** from the unrolled loop and the overflow branch at 0x5f1f89b4.
+
 ## Display-mode (XMAP) table
 
 Window 1 holds the per-pixel display-mode lookup: entries of two bytes, entry n at address 2 * n. **Established**:
 `lightSetDisplayMode` writes address 0 (high) / 2n (low) through selectors 5 and 4, then two bytes (high, low of a 16-bit
 mode value) through selector 1; `light_read_displaymodes` reads 0x40 entries (0x80 bytes); `initVC1` writes 0x40 zero bytes after setting
-the address to 0 (32 entries), and the retrace handler walks 32 swap slots. How many entries the chip has: the ide read-back test ([widths](#read-back-widths-the-prom-and-ide-power-on-tests)) expects 64, all 16 bits wide (established); more than 64: **unknown**. The first 32 start out zero, and the mode value's meaning is **unknown** except where [the mode-word layout](did-xmap.md) records it (bits 3:2 bank, 7:4 offset; bits 9:8 are 11 in every word the X server writes and 00 in the kernel's; bit 0 and bits 14:12 unknown), and one bit: the kernel's retrace handler (`lightRetraceHandler`, `light_retrace.o`) sets or clears bit 1 of the
+the address to 0 (32 entries), and the retrace handler walks 32 swap slots. The chip has 64 entries of 16 bits, the header's 32 "even" and 32 "odd", which the ide test writes and reads back ([widths](#read-back-widths-the-prom-and-ide-power-on-tests)) (established); no software addresses past byte 0x7f. The first 32 start out zero, and the mode value's meaning is **unknown** except where [the mode-word layout](did-xmap.md) records it (bits 3:2 bank, 7:4 offset; bits 9:8 are 11 in every word the X server writes and 00 in the kernel's; bit 0 and bits 14:12 unknown), and one bit: the kernel's retrace handler (`lightRetraceHandler`, `light_retrace.o`) sets or clears bit 1 of the
 second byte of the entry that a pending swap-buffer request names, once the request counts down to zero at vertical retrace.
 Bit 1 of that byte selects between the two image buffers of a double-buffered window, **inferred** from its use only for
 `lightSchedSwapBuf` requests.
+
+- `lightSchedSwapBuf` (`lg1.a(light_retrace.o)` 0x3bc): queues a swap for one display ID. It returns 22 for an ID outside 0 to 31,
+  and 16 with the message "wid %d already swapping buffers" if that ID's 16-byte slot is busy. Otherwise, at `splretr`
+  level, the slot takes the retrace countdown (at least 1), the buffer byte, the requesting node and a busy flag, the pending
+  count goes up and it returns 0. **Established** from both early returns and the slot stores between 0x44c and 0x4a0.
 
 ## Readback and the retrace handler
 
@@ -214,7 +251,13 @@ one), so **inferred** for the parts not compared byte by byte.
 
 ## Interrupts
 
-The VC1 has no interrupt register that software reads or acknowledges. Vertical retrace reaches the CPU on GIO line 2 (INT2 local 1 bit 7) and is acknowledged at the INT2, not at the board; what on the board raises the pulse is unknown (the Indigo board schematic or the VC1 data sheet, neither held, would settle it), and a model raises it once per frame ([kernel interrupts](../../platforms/lg1/README.md#kernel-interrupts)). The REX1 FIFO interrupt, on GIO line 0, is the raster engine's. **Established** from the kernel; the source of the pulse is **unknown**, would be settled by the data sheet or the board schematic.
+The VC1 has no interrupt status or acknowledge register that software touches, but `SYS_CTL` bit 0 is its interrupt
+enable, active low (header). The kernel leaves it enabled (0xfc), the PROM disabled (0xb9, 0x03). Vertical retrace reaches
+the CPU on GIO line 2 (INT2 local 1 bit 7) and is acknowledged at the INT2, not at the board
+([kernel interrupts](../../platforms/lg1/README.md#kernel-interrupts)). That the VC1 is the source, one pulse per frame
+while bit 0 is clear, is **inferred** from that bit; the board schematic would settle it. The frame rate is set by the
+timing tables and pixel clock, which are not decoded: **unknown**, would be settled by the data sheet. The REX1 FIFO
+interrupt, on GIO line 0, is the raster engine's.
 
 ## Errors, timing and ordering
 
@@ -224,11 +267,22 @@ All **established** for the sequences, **inferred** for causes unless marked.
 - A read is a selector write, a GO read whose value is dropped, a delay (the revision read waits one microsecond) and the read of the port; a run of bytes needs only the first dropped read ([readback](#readback-and-the-retrace-handler)). The first byte of a run is the previous fetch, so a model that returns the byte at the counter on every read is one byte out.
 - The 16-bit address counter is shared by the three data windows, advances after each data byte and is readable. The retrace handler saves and restores it and the selector because it can interrupt a user program mid-access; with an odd saved low byte and window 1 or 2 selected it reads register 0x80 first as a workaround ([errata](#errata-and-driver-workarounds)).
 - Bits above a register's width read back 0 after ones are written ([widths](#read-back-widths-the-prom-and-ide-power-on-tests)).
-- Unknown: what the chip does with `CONFIGSEL` 7, with a counter past the SRAM end, or with a write while a table is being scanned; would be settled by the data sheet. No shipped software issues them.
+- Unknown, and no shipped software depends on it: what the chip does with `CONFIGSEL` 7. Also unknown: a counter past the SRAM end, or with a write while a table is being scanned; would be settled by the data sheet. No shipped software issues them.
 
 ## Errata and driver workarounds
 
-One software workaround is known: the retrace handler's odd-address step described under [readback](#readback-and-the-retrace-handler) (a chip quirk of the address counter, inferred). No silicon errata are held. Unknown: VC1 errata; would be settled by the data sheet or an LSI Logic note.
+Three workarounds are known.
+
+- The retrace handler's odd-address step under [readback](#readback-and-the-retrace-handler) (a quirk of the address
+  counter, **inferred**).
+- Revision A PAL timing: the PROM library sets bit 15 of `VID_EP` (**established**, IRIX source).
+- Revision value 0: the X server's SRAM loader, for source bytes d0, d1, d2, d3 and so on, first writes d1 twice at the
+  load address, sets the address again, then sends d0, d3, d2, d5, d4, and so on: each even byte with the odd byte of the
+  next pair (**established**, `lg1mc.so` 0x5f1f8790). That such a part stores an odd byte one word late is **inferred**. The
+  extra line-table entry for the same revision ([display IDs](did-xmap.md#line-table-record-spans-of-display-id-along-one-row))
+  is probably padding for it (**inferred**). The kernel does not initialise a revision 0 part at all.
+
+No errata list is held. Other silicon faults are **unknown**; the data sheet or an LSI Logic note would settle them.
 
 ## Wiring on the Entry board
 
@@ -257,20 +311,26 @@ Checklist: complete
 
 ## Open
 
-See the open questions list in [questions/README.md](../../questions/README.md): the table entry format, the register map's
-remaining fields and the SRAM size.
+The video timing byte format and the fields named but never written are open; see [questions/README.md](../../questions/README.md).
 
 ## Cold read
 
-Last read at 2b29badf0ef6 on 2026-12-24: 2 gaps fixed, 2 hardware-only, 10 model approximations listed below.
+Last read at 7b436d683f99 on 2026-12-28, against the QEMU model at `sgi-origami` 0adb7c17ae11.
 
-- SRAM: the model holds 32 KiB and wraps the counter at 0x8000; the [cursor page](cursor.md#what-a-model-must-do) asks for 64 KiB. Partial: the part size, which no shipped code states.
-- Reset: every register, the counter and SYS_CTL start at 0, so video, cursor and display IDs are off; the page leaves reset values unknown. Hardware-only.
-- Revision: the test read returns 2, so software sees revision 1; what a real rev B returns is unknown. Hardware-only.
-- Register 0x80 always reads the last byte a data window moved; whether the chip has that register is unknown.
-- Cursor colours are always bank 3 entries 0x21 to 0x23; the submap bits of CUR_MODE are ignored. Partial: whether the submap field picks the colour base.
-- Mode word bit 0 turns a pixel into a nibble chosen by bit 1; the [mode-word layout](did-xmap.md#mode-word-layout) calls bit 0's role unknown and gives this only as an inferred fit. Partial: what bit 0 does on a double-buffered window.
-- With SYS_CTL bit 3 clear, pixels use DID 0's mode word, not bank 0 with offset 0 as the [display-ID page](did-xmap.md) says.
-- Writes to CONFIGSEL 3 and 7, and reads of 7, are reported as unimplemented; the page leaves them unknown. Partial: what the chip does with CONFIGSEL 7.
-- Window 1 stores 256 bytes, and scan-out reads only the 32 even-half entries, never the odd half. Partial: what selects the odd half, and the entry count above 64.
-- The retrace pulse fires every 1/60 s while video is on; the page has no source for the rate or the pulse's origin. Partial: the rate and what generates the pulse.
+Model approximations, where the page now says more than the model does:
+
+- The cursor colours are always entries 0x21 to 0x23; the submap field of `CUR_MODE` is ignored, so the PROM's entries 1 and 2
+  are not used ([cursor](cursor.md#what-a-model-must-do)).
+- The retrace pulse follows `SYS_CTL` bit 2 (video on), not bit 0 (interrupt enable), and runs at a fixed 60 Hz.
+- Register 0x80 returns the last byte moved through a data window.
+- Mode word bit 0 turns a pixel into a nibble chosen by bit 1, from an inferred fit.
+- With the display-ID generator off every pixel uses DID 0's mode word; no shipped software displays in that state.
+- Window 3 returns the revision at any address, and window 1 stores 256 bytes of which the even half is shown.
+
+Hardware-only gaps:
+
+- Reset values of the registers, the counter and `SYS_CTL`.
+- What a real rev B returns as its revision, and whether register 0x80 exists.
+- The video timing byte format, the frame rate, and the `VID_*`, `BLKOUT_*` and other registers no software interprets.
+- Mode word bits 0, 9:8 and 14:12, what selects the odd half, and what `CUR_MODE` low bits 0xcb select.
+- The SRAM part size and the counter's behaviour past it.

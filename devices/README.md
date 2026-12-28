@@ -8,6 +8,6 @@
 | [cmap/](cmap/README.md) | CMAP: the Newport colour map | Also looked up as: Newport colour map, CMAP0 and CMAP1, NG1 colour map, the Mosel Vitelic MS622424 8K by 24 colour... |
 | [rex1/](rex1/README.md) | REX1 raster engine (Indigo Entry graphics board, LG1) | Also looked up as: LG1 raster engine, REX1 (Entry), the Indigo Entry graphics chip. |
 | [rex3/](rex3/README.md) | REX3 raster engine (Indy and Indigo2 Newport graphics) | Also looked up as: Newport REX3, NG1 REX3, the Indy and Indigo2 XL raster engine. |
-| [vc1/](vc1/README.md) | VC1 video controller (Indigo Entry graphics board) | Also looked up as: LG1 video controller, Indigo Entry VC1, the LSI Logic VC1 on the Entry board. |
+| [vc1/](vc1/README.md) | VC1 video controller (Indigo Entry graphics board) | Also looked up as: LG1 video controller, Indigo Entry VC1, LSI Logic VC1, `L1A6654`, `VC1A`, the display-ID (DID)... |
 | [vc2/](vc2/README.md) | VC2 video controller: the hardware cursor (Newport graphics) | Also looked up as: Newport VC2, the Indy and Indigo2 XL video controller, NG1 VC2. |
 | [xmap9/](xmap9/README.md) | XMAP9 mode and overlay mapper (Newport graphics) | Also looked up as: Newport XMAP9, XMAP, the mode mapper, the display-mode table chip, LSI L1A7726 (SGI part... |

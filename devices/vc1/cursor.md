@@ -86,6 +86,11 @@ The kernel clears the glyph (256 zero bytes at 0x3000 for itself; the server cle
 stores SRAM bytes and draws the glyph from where register 0x20 points needs no other rule. The row order (row 0 at the top) is **inferred**:
 the server copies its bitmap rows in memory order, so any other order would mirror every cursor.
 
+- `nfbRealizeCursor` (`lg1mc.so` 0x5f108c70, `ng1.so` 0x5e8c15f4): turns an X cursor into the two planes. It allocates a 16-byte record and a
+  zeroed 256-byte buffer, caps width and height at 32, then stores source AND mask at +0 and inverted source AND mask at
+  +128 (the loop at 0x5f108da4). It returns 1, or 0 with a message when allocation fails.
+  **Established** from the two loops and the failure path that calls `ErrorF`.
+
 ## Colours
 
 The cursor colour routine (unnamed in the symbol table, at 0x5e308640 after `rexDisplayCursor`; **established** for the stores): selects bank 3 (selector 0 =
@@ -97,12 +102,13 @@ triples). Entry 0x20 is never written. **Inferred** that pixel code k reads entr
 
 ## What a model must do
 
-1. Keep SRAM (64 KiB: the X server uses addresses up to 0x5000 plus its line table, and the kernel readback allows 0x10000 bytes of
-   scan records), registers 0x20 to 0x27 and SYS_CTL as plain storage that reads back.
+1. Keep SRAM (32 KiB serves every shipped path, see [SRAM layout](README.md#sram-layout)), registers 0x20 to 0x27 and SYS_CTL as plain storage that reads back.
 2. When SYS_CTL bits 5 and 4 are both set, draw the 32 x 32 glyph at screen position (reg 0x22/23 - 0x8c, reg 0x24/25 - 0x27)
    with the top-left pixel there, taking the glyph from the SRAM address in registers 0x20/21. Pixel code 0 shows the frame buffer;
    codes 1 to 3 show bank 3 entries 0x21 to 0x23 (inferred base 0x20).
-3. Accept 0xc8 and 0xcb in register 0x26; no behaviour is required.
+3. Take the colour entry base from `CUR_MODE` bits 5:3 (32 entries a submap, in the bank of bits 7:6): the PROM writes 0xc0
+   and loads entries 1 and 2, the X server 0xc8 and entries 0x21 to 0x23. A model fixed at entry 0x20 shows the PROM cursor in
+   the wrong colours (**inferred**, as above).
 
 What would settle the unknowns: a VC1 data sheet for registers 0x27 to 0x31; any captured session of the server's hot spot values
 against a rendered cursor image.
