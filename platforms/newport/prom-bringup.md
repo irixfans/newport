@@ -51,6 +51,7 @@ Decoded with the field layout of the REX3 specification (DCBMODE, PDF p.29): wid
 | 0x01046291, 0x010462a1 | XMAP9 chip 0, CRS 1 and CRS 2, 1 byte | 3/1/2 | XMAP9 revision, mode-FIFO count |
 | 0x01040250, 0x02940250, 0x06300250 | both XMAPs, CRS 5, 4 bytes | 0/1/2, 0/5/5, 0/12/12 | mode-table write; the word is picked by pixel clock (step 60) |
 | 0x00844501 | address 10, CRS 0, 1 byte | 2/1/1 | Indigo2 board register only |
+| 0x0099b601, 0x0099b611 | PCD8584 I2C master (address 12), CRS 0 (data) and CRS 1 (control), 1 byte, async ack | 13/6/1 | panel bus: probe, set-up, expander and audio chip (steps 21 and 56; see "The panel transfers") |
 
 Established (stores in the routines listed above). DCBADDR names are the REX3 specification's address table (PDF p.82) and the public headers; address 11 is the public Linux header's name, and the Bt445 as address 7 is this repository's reading.
 
@@ -100,7 +101,7 @@ The per-board entry (0xbfc19808) runs once per present board. It is entered from
 | 18 | record +0x28 (board revision) | Indy: (byte >> 4) & 7, plus 8 for board index 1. Indigo2: from the display-bus-10 byte, raw 7 becomes 1 and raw 0 becomes 2 | always | 0xbfc178f0 to 0xbfc17958 | established |
 | 19 | record +0x2e (depth) | Indy with board revision >= 2: 8 if byte bit 7 is set, else 24. Otherwise left zero for the depth probe (step 57) | always | 0xbfc17958 to 0xbfc17988 | established |
 | 20 | timing-list choice, RAM 0xa87419f8 + 4 x index | list A at 0xbfc77abc if board revision < 3; list C at 0xbfc77af4 if board revision >= 4 and Bt445 revision >= 11; otherwise list B at 0xbfc77ad8 | always | 0xbfc1798c to 0xbfc179f0 | established |
-| 21 | panel probes (display-bus I2C-style transfers; REX3 DCBRESET 0x1340 is written 0 if the bus stays busy for five polls) | panel type 3 sets record +0x2b = 0x82, type 4 sets 0x83 | always on the IP24 image | calls at 0xbfc179f8, 0xbfc17a14, 0xbfc17a30 (routines 0xbfc34fc0, 0xbfc3504c, 0xbfc3554c) | established that they are called; the transfers are an I2C master on the display bus (see "Bt445 and the display-bus devices" below; **inferred**, the IP24 routines were not re-read against it) |
+| 21 | panel probe, bus set-up and panel ID on the display-bus I2C master (see "The panel transfers"): the expander is read at I2C address 0x70, the type is the byte shifted right 5 and masked to 3 bits; type 3 sets record +0x2b = 0x82, type 4 sets 0x83, any other value means no panel | always on the IP24 image | calls at 0xbfc179f8, 0xbfc17a14, 0xbfc17a30 (routines 0xbfc34fc0, 0xbfc3504c, 0xbfc3554c); type test at 0xbfc17a44 to 0xbfc17a7c | established (each routine read in full; the chip names are **inferred** from the IRIX library's naming) |
 | 22 | CMAP1 (3) CRS 6 | read one byte; record +0x2b = (byte >> 4) & 0xf (monitor ID) unless a panel was found; record +0x30 = min(CMAP0 revision, byte & 7) | always | 0xbfc17a8c to 0xbfc17ac0 | established |
 | 23 | PROM RAM Bt445 clock word, 0xa8741a08 + 4 x index | 5; OR 0x80 if Indy board revision is 0 or >= 6 (Indigo2: if the display-bus-10 byte is 7) | always | 0xbfc17ac4 to 0xbfc17af4 | established |
 | 24 | delay | 100000 | | 0xbfc17b00 | established |
@@ -152,7 +153,7 @@ Then:
 
 | # | Device and register | Value | Condition | PROM address | Rating |
 |---|---|---|---|---|---|
-| 56 | panel set-up | call 0xbfc355a0 | record +0x2b bit 7 set | 0xbfc18f9c | established that it is called; **unknown** inside |
+| 56 | panel power-up and backlight: call 0xbfc355a0 (see "The panel transfers") | record +0x2b bit 7 set | | 0xbfc18f9c | established, the transfers are listed in "The panel transfers" |
 | 57 | depth probe (REX3 draw of two 12-bit pixels, read back) | record +0x2e = 24 if both survive, else 8 (WRMASK 0xfff, XYSTARTI 0, XYENDI 0x00010000, DRAWMODE1 0x34007291, DRAWMODE0 0x66, HOSTRW0 go word 0x0abc0def; read with DRAWMODE0 0x65; then CONFIG rewritten from the shadow) | here: board revision < 2 or Indigo2. The install routine runs it after every per-board entry it makes, because its test uses the address of the Indigo2 routine instead of calling it (0xbfc19b04 to 0xbfc19b0c) | 0xbfc18ddc, call at 0xbfc18fd4 | established |
 | 58 | XMAP9 chips, CRS 0 | chip 0 / chip 1 = 0x01 / 0x03 for a 24-bit board, 0x05 / 0x07 for an 8-bit board, 0xd5 / 0xd7 when a panel was found | | 0xbfc18610 to 0xbfc186b0 | established; bit meanings in the [XMAP9 page](../../devices/xmap9/README.md) |
 | 59 | XMAP9 both, CRS 3 and CRS 4 | cursor colour-map MSB 0xe7, pop-up MSB 0x00 | | 0xbfc186dc to 0xbfc1870c | established |
@@ -329,14 +330,49 @@ Still **unknown**: which polarity of the bypass field means bypass (the data she
 
 **The address-11 clock chip.** The PROM loads it only when the PLL control word has bit 7 clear (Indy board revisions 1 to 5), which is the case where the Bt445's own PLL is off and the pixel clock is external. The stand-alone library names it the ICS1562 and sends each of the record's seven clock bytes least significant bit first, 56 serial stores in all, with bit 1 also set on the last store of the last byte (a latch strobe: **inferred**, the chip's data sheet is not held). What the 56 bits encode (the ICS1562's divider fields) is **unknown** and is not needed to replay the record from the PROM image.
 
-**The panel transfers.** Steps 21 and 56 belong to a Philips PCD8584 I2C bus master on the display bus. The library's probe writes its data register and waits for the display bus to go idle, resetting the display bus with DCBRESET if it stays busy (the five polls and the DCBRESET write of step 21); its set-up writes the master's own address, its clock register (12 MHz clock, 90 kHz bus) and enables the bus; and the panel identity is the byte read from a PCD8574 eight-bit I/O expander on the bus, shifted and masked to the panel type. The library knows two panels (a Mitsubishi 1024 x 768 panel and a Mitsubishi 1280 x 1024 panel) and gives each its own timing record, the two panel entries of the timing lists below; on a found panel it also powers the panel up, sets an audio volume chip and the backlight over the same bus. Established for the PROM's routines, inferred from the sequence; the expander's address and the shift and mask are not stated in the PROM page and the IP24 routines were not re-read.
+**The panel transfers** (steps 21 and 56) are decoded in their own section below. The library knows two panels (a Mitsubishi 1024 x 768 panel and a Mitsubishi 1280 x 1024 panel) and gives each its own timing record, the two panel entries of the timing lists below.
+
+## The panel transfers
+
+Steps 21 and 56 reach three I2C devices through one display-bus master. The master is a Philips PCD8584 at DCB address 12. Behind it sit a PCD8574 eight-bit I/O expander at I2C address 0x70 (write byte; the read byte is 0x71) and a PCD8425 audio chip at 0x82. The address byte 0x70 is the 8-bit form of 7-bit address 0x38: **inferred** from the usual 8-bit convention, not checked against the data sheets. Every routine below is in the IP24 image; the address is the PROM address.
+
+Register access. A write or read is one DCBMODE store, 0x0099b601 for CRS 0 (the master's data register) or 0x0099b611 for CRS 1 (its control register), and one byte at DCBDATA0 byte 3 (0x243). The word decodes to width 1, async ack, address 12, chip select 13/6/1. Before each access the routine waits for USER_STATUS bit 4 to clear. **Established** from the code (0xbfc34f20 read, 0xbfc34f74 write, which OR the register number into bits 6:4 of the word). The register names and the status bit names below are the IRIX stand-alone library's, which are **inferred** for this part until the data sheet is checked.
+
+| Routine | Transfers, in order | Checks and exits | Rating |
+|---|---|---|---|
+| Probe, 0xbfc34fc0 | CRS 0 written 0; STATUS (0x1338) bit 4 polled up to five times with no delay | if the bus never idles, DCBRESET (0x1340) is written 0 and the result is no panel; otherwise the two RAM pointers that the transfers call through are set to the routines at 0xbfc34f20 (read) and 0xbfc34f74 (write) | established |
+| Set-up, 0xbfc3504c | CRS 1 = 0; CRS 0 = 0x7f (own address); CRS 1 = 0x20; CRS 0 = 0x1c (12 MHz clock, 90 kHz bus); CRS 1 = 0x40 (enable the bus) | always returns 1 | established |
+| Start, 0xbfc350c8 | CRS 1 = 0x40; CRS 1 must read 0x81 (bit 7 and bit 0 set); CRS 0 = address (bit 0 set for a read); CRS 1 = 0x44 (start); poll CRS 1 up to 100 times until bit 7 clears; bit 3 set means no acknowledge; for a read address, one dummy read of CRS 0 | any failure sends a stop and returns 0 | established |
+| Receive, 0xbfc351f8 | poll CRS 1 up to 100 times until bit 7 clears; any of bits 5, 4, 2, 1 or 0 set is an error; then read CRS 0 | the byte is stored through the caller's pointer | established |
+| Send, 0xbfc352ac | write CRS 0; poll as in Receive; error bits as in Receive; bit 3 set is no acknowledge | returns 1 on success | established |
+| Stop, 0xbfc35374 | CRS 1 = 0xc2 (bits 7, 6 and 1: pending, ES0, stop); poll CRS 1 up to 10 times for 0x81 | | established |
+
+The panel ID (0xbfc3554c, called at 0xbfc17a30): Start at address 0x70 for a read (0x71 on the wire), Receive one byte, Stop; the ID is the byte shifted right 5 and masked to 3 bits (0xbfc35584 to 0xbfc35588). **Established** for the code. Step 21 then tests the ID at 0xbfc17a44 to 0xbfc17a7c: 3 gives record +0x2b = 0x82, 4 gives 0x83, and anything else ends the panel search. Which monitor a type-3 or type-4 panel is, is **unknown** from the PROM alone.
+
+Power-up (0xbfc355a0, called at 0xbfc18f9c when record +0x2b bit 7 is set). Each step is a Start, one or more Sends and a Stop; the first failed step skips the rest and returns 0. There are no fixed delays on this path: every wait is one of the bounded polls above. **Established** for the order and bytes.
+
+| # | Device | Bytes | Rating |
+|---|---|---|---|
+| 1 | RAM pointer 0xa8740db8 | set to the panel-off routine at 0xbfc35888 (no bus traffic) | established |
+| 2 | expander 0x70 | 0xe7 (on: bits 4 and 3 clear, up, inc-not, cs-not set) | established; bit names **inferred** |
+| 3 | audio 0x82, register 0x00 | 0xf6 (left volume) | established; name **inferred** |
+| 4 | audio 0x82, register 0x01 | 0xf6 (right volume) | established; name **inferred** |
+| 5 | audio 0x82, register 0x02 | 0xf6 (bass) | established; name **inferred** |
+| 6 | audio 0x82, register 0x03 | 0xf6 (treble) | established; name **inferred** |
+| 7 | audio 0x82, register 0x08 | 0xce (switch) | established; name **inferred** |
+| 8 | expander 0x70 | 100 steps of four writes each: 0xe6, 0xe4, 0xe6, 0xe7, with bit 3 (0x08) added to each when the flag at 0xa87465a8 is set | established; the step is a backlight stepper (**inferred**) |
+| 9 | expander 0x70 | 0xef (bit 3 set), and the flag at 0xa87465a8 is set to 1 | established |
+
+Step 8 ORs bit 3 only when the flag is set, and step 9 sets it. The flag's value on a cold boot is **unknown**. Step 8 makes 400 writes and no delay.
+
+One thing the path does not take: the routine at 0xbfc354b8, called first by the panel ID and by power-up, compares the write pointer with 0xbfc34e28. Only when it matches does it wait up to 1000 times for 2 microseconds on bit 0 of a byte at the base in RAM 0xa87465a0 plus 0x6c11c. The probe above installs 0xbfc34f74, so the wait is skipped here. **Established** for the comparison; the other pair of routines (0xbfc34de0 and 0xbfc34e28) is **unknown**.
 
 ## Unknowns
 
 - The Bt445 palette-bypass polarity and the exact reading of the revision nibble (the register map and the other registers are in the section above).
 - What the PROM stores at record +0x2a from the VC2 configuration word (bits 5:2).
 - What the 56 bits sent to the address-11 clock chip encode (the ICS1562 data sheet is not held).
-- The panel set-up's own transfers (step 56) and the expander's address, shift and mask for the panel type (step 21).
+- The value of the backlight flag at 0xa87465a8 on a cold boot, and what installs the other display-bus routine pair (0xbfc34de0 and 0xbfc34e28), which the panel path never uses.
 - The `monitor` variable's accepted values and what each monitor ID strap means.
 - The flag bits of a timing record other than bits 7:5.
 - Whether the configuration-tree install or the first console open runs first on a cold boot, and whether the second full bring-up (step 87) changes anything visible.
