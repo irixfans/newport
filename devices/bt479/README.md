@@ -58,13 +58,27 @@ through the GO alias only (this variant accepts the byte there without a prior S
 256 x 3 bytes. `lg2_mapcolor` reads index 6, masks it with 0x3f (clearing the top two bits, the bank), writes it back, sets the
 index through selector 0, writes red, green, blue through selector 1 and 0xff to selector 2. `light_read_lut_colormaps` selects
 bank n by writing (n << 6) | monitor flag | 2 to selector 6, then selector 3 = 0, then reads 0x300 bytes from selector 1.
-So in this variant selector 6 bits 7:6 pick the bank and bit 1 is always set when reading. Selector 6 reads back what was written (established: `lg2_mapcolor` and the X server's `rexSetColor` and `rexBlankScreen` read it and write it back modified). The bits:
+So in this variant selector 6 bits 7:6 pick the bank and bit 1 is always set when reading. Selector 6 reads back what was written (established: `lg2_mapcolor` and the X server's `rexSetColor` and `rexBlankScreen` read it and write it back modified). Both variants take the palette address on selector 0, the data triples on selector 1, the pixel mask on selector 2 and the read address on selector 3 (**established** as the software's use, `initLUT1`, `lg2_mapcolor`, `light_read_lut_colormaps`). No shipped code found touches selectors 4, 5 or 7 on the LUT1. The bits of selector 6:
 
 - **Bit 1, display enable: 0 blanks.** Established as the software's use. In the 6.5 `lg1mc.so`, `rexBlankScreen` (`0x5f18d6b8`) takes one flag for both variants: when it is set, the Bt479 path writes pixel mask 0 and the LUT1 path clears bit 1; when it is clear, they write mask 0xff and set bit 1.
 - **Bit 0, sync on green.** Established as the software's use: 1 unless the monitor type is 6. The PROM library's LG1 init routine annotates that value as sync on green, and the ide colour-map test builds the bit from the same monitor-type test (**[source]**).
-- **Bits 5:2.** **Unknown:** shipped code never sets them (`initLUT1` stores 2 or 3, the X server keeps bits 3:0 and supplies the bank in 7:6). The LSI Logic LUT1 data sheet would settle them; no copy is held.
+- **Bits 5:2.** **Unknown:** shipped code never sets them (`initLUT1` stores 2 or 3, the X server keeps bits 3:0 and supplies the bank in 7:6). A LUT1 chip specification would settle them; no copy is held. Its package number (`L1A6651`) is in the same series as the VC1's (`L1A6654`), so it is likely a custom array built for SGI with no catalogue data sheet (**inferred**).
 
 The four banks, which program loads which, and the bank-select rule the model needs are on [Colour-map banks](banks.md).
+
+## Kernel colour-map calls
+
+**Established** from `light_tp.o` in the IRIX 6.5 IP20 `lg1.a` (checksum in [irix-files.md](../../references/irix-files.md)). Each routine sits in the second word of one of the two function tables the board registers for the kernel's console text path (`lg1_htp_fncs` for revision below 2, `lg2_htp_fncs` otherwise, see the [board page](../../platforms/lg1/README.md#what-irix-does-65-ip20boot-lg1a)). Arguments are the register base, the palette index, red, green and blue. That the console layer calls this slot to set one colour is **inferred** from the arguments and the table. Both spin once on `CONFIGMODE` (0x47f8) bit 0, the engine's busy flag, before the first store, and store every byte at the SET offset and then the GO alias (`CONFIGSEL` 0x47ec is stored once).
+
+### `lg1_mapcolor`
+
+**Established.** `lg1_mapcolor` (+0x8) writes one entry of bank 0 on the Bt479:
+`CONFIGSEL` 0 and 0x82; `CONFIGSEL` 6 and 0x0f (command register 0: bank 0, all overlay inputs enabled); `CONFIGSEL` 0 and the index; `CONFIGSEL` 1 and red, green, blue; `CONFIGSEL` 2 and 0xff (pixel read mask). It does not restore the bank or mask it found, so it leaves bank 0 selected and the mask 0xff.
+
+### `lg2_mapcolor`
+
+**Established.** `lg2_mapcolor` (+0x8c) is the LUT1 counterpart.
+It sets `CONFIGSEL` 6, makes one GO read of `RWDAC` whose value is dropped, reads the plain offset (no wait between the two), ANDs the byte with 0x3f and stores it back, which selects bank 0 and keeps bits 5:0. It then writes the index, red, green, blue and the 0xff mask through selectors 0, 1 and 2 as `lg1_mapcolor` does. A model must have the command byte ready for a plain read that immediately follows the GO read.
 
 ## Power-on read-back test (PROM 4.0.5G, `0xbfc07660`)
 
@@ -84,7 +98,9 @@ The ide diagnostic's full colour-map test (`btdactest` in the ide colour-map tes
 All **established** for the part (data sheet pages 4-483 to 4-499); the board's use is inferred, see the grade notes in [command bits](command-bits.md).
 
 - **Access.** Eight register selects (RS2:RS0), `CONFIGSEL` on this board, with the byte-wide data bus the `RWDAC` port provides. The address register is 8 bits plus two hidden bits that count red, green, blue modulo three; a write of the address register clears them, a read does not. A palette write is three bytes (red, green, blue), after the blue byte the 24-bit entry is stored and the address steps by one; a read is the same three bytes, the entry being copied to the output registers when the address is loaded and after each blue read. The address wraps from 0xff to 0x00.
-- **Palette.** 1024 entries of 24 bits, in four segments of 256 chosen by command register 0 bits 7:4, plus 15 overlay colour registers and a flood colour reached through the overlay selects (RS 100, 101, 111).
+- **One address register.** The write-mode and read-mode selects load the same register. After a read-mode load of `n` the part copies entry `n` to its output registers and steps the address, so the register then reads `n + 1`; it steps again after each blue read (data sheet page 4-482). Shipped code never reads it back.
+- **Overlay and flood colours** (RS 101) are addressed by the low four address bits, the high four being ignored: 0 is the flood colour and 1 to 15 are overlay colours 1 to 15, each a three-byte red, green, blue transfer (pages 4-483 and 4-486). RS 100 and 111 load the address for writing and reading them.
+- **Palette.** 1024 entries of 24 bits, in four segments of 256 chosen by command register 0 bits 7:4, plus 15 overlay colour registers and a flood colour.
 - **Control registers** (RS 110, by address): windows 0 to 15 at 0x00 to 0x7f, command register 0 at 0x82, command register 1 at 0x83, flood registers at 0x84 and 0x85 (map in [command bits](command-bits.md#1-the-register-selects)). Each window has 12-bit x1, x2, y1 and y2 registers written low byte then high byte, with the four palette-select bits W3:W0 sharing the high bytes of x1 and x2.
 - **Pixel read mask** (RS 010) is not reached through the address register: it is ANDed bit by bit with the eight pixel inputs.
 - **Command register 0:** bits 7:4 palette segment (0000 to 0011; must be 0000 to reach the window registers), bits 3:0 overlay read mask. **Command register 1:** bits 7:6 with bit 0 the palette and window configuration, bit 5 test, bits 4:2 sync enable for blue, green, red, bit 1 8-bit (1) or 6-bit (0) colour, bit 0 windows mode.
@@ -126,7 +142,7 @@ The kernel and X server use only normal mode with the pixel and the overlay mask
 
 ## Revisions and variants
 
-The part is the Bt479 on board revisions below 2 and the LSI LUT1 on revision 2 and up (rule at the top of this page), with different control writes ([LUT1 variant](#lut1-variant-revision-2-and-up)). The data sheet is marked preliminary, revision E, and describes one revision. **Unknown:** differences between Bt479 silicon revisions, if any; would be settled by a later Brooktree data sheet or errata note. **Unknown:** the LUT1's behaviour beyond what shipped code uses ([LUT1 variant](#lut1-variant-revision-2-and-up)); would be settled by the LSI Logic LUT1 data sheet.
+The part is the Bt479 on board revisions below 2 and the LSI LUT1 on revision 2 and up (rule at the top of this page), with different control writes ([LUT1 variant](#lut1-variant-revision-2-and-up)). The data sheet is marked preliminary, revision E, and describes one revision. **Unknown:** differences between Bt479 silicon revisions, if any; would be settled by a later Brooktree data sheet or errata note. **Unknown:** the LUT1's behaviour beyond what shipped code uses ([LUT1 variant](#lut1-variant-revision-2-and-up)); would be settled by a LUT1 chip specification.
 
 ## Errata and driver workarounds
 
@@ -171,12 +187,14 @@ Checklist: complete
 
 ## Cold read
 
-Last read at 2891a34535bb on 2026-12-24: 3 gaps fixed, 4 hardware-only, 7 model approximations listed below. Partial: what bits 5:2 of the LUT1's selector-6 command byte do.
+Last read at cc09e35b1cf5 on 2026-12-28: 4 gaps fixed, 5 hardware-only, 7 model approximations listed below.
 
-- Two address pointers: the model keeps separate write and read pointers; the data sheet has one address register with a read/write mode (page 4-483).
+Hardware-only gaps: which colour-map package a revision 0 or 1 board carries; what LUT1 selector-6 bits 5:2 and its selectors 4, 5 and 7 do; how the board wires the overlay inputs, the other pixel-side signals and the 479/471* pin; power-on values of the registers and palette; Bt479 silicon revisions and errata.
+
+- Two address pointers: the model keeps separate write and read pointers and does not step the address on a read-address load; the part has one address register (data sheet page 4-482).
 - Window registers at 0x00 to 0x7f are not stored; the model drops writes and reads zero (data sheet page 4-493).
-- Windows mode, overlay and flood registers are not modelled; the display bank comes from the caller, not from overlay inputs OL3 and OL2.
-- Command register 1 bits for 6-bit colour, sync enables and test mode are stored but not acted on.
+- Windows mode, overlay colours and selectors 4, 5 and 7 are not modelled, and the flood registers are stored but not acted on; the display bank comes from the VC1 mode word, not from overlay inputs OL3 and OL2.
+- Command register 1's 6-bit colour, sync enable and test bits, and command register 0's overlay read mask, are stored but not acted on.
 - The pixel read mask starts at 0, so pixels show palette entry 0 until it is written; the data sheet gives no power-on value.
 - Palette, control, address and bank state all start at zero; the data sheet gives no power-on values.
 - LUT1 path: bits 7:6 pick the bank and the byte is stored; clearing bit 1 does not blank the output.

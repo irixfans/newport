@@ -128,27 +128,27 @@
     },
     {
       "address_unknown": 0,
-      "done": 0,
+      "done": 2,
       "grades": {
         "located": 0,
-        "named-only": 7,
+        "named-only": 5,
         "no-software-dependency": 0,
-        "understood": 0,
+        "understood": 2,
         "undocumented": 3
       },
       "multi_unit": 0,
       "out_of_scope": 0,
       "partial": 0,
-      "pct_done": "0.0",
+      "pct_done": "20.0",
       "pct_mentioned": "70.0",
-      "pct_partial_or_done": "0.0",
+      "pct_partial_or_done": "20.0",
       "reused": 0,
       "rows": 10,
       "shared_address": 0,
       "table": "functions in usr/cpu/sysgen/IP20boot/lg1.a(light_tp.o)",
       "templated": 0,
-      "to_do": 10,
-      "understood_distinct": 0,
+      "to_do": 8,
+      "understood_distinct": 2,
       "understood_with_open": 0
     },
     {
@@ -514,13 +514,13 @@
     {
       "address_unknown": 0,
       "copies": 10423,
-      "copies_done": 6,
-      "done": 6,
+      "copies_done": 8,
+      "done": 8,
       "grades": {
         "located": 2,
-        "named-only": 323,
+        "named-only": 321,
         "no-software-dependency": 0,
-        "understood": 6,
+        "understood": 8,
         "undocumented": 10066
       },
       "multi_unit": 37,
@@ -535,17 +535,17 @@
       "shared_address": 1226,
       "table": "functions",
       "templated": 0,
-      "to_do": 10389,
-      "understood_distinct": 6,
+      "to_do": 10387,
+      "understood_distinct": 8,
       "understood_with_open": 1
     },
     {
-      "done": 6,
+      "done": 8,
       "grades": {
         "located": 1,
-        "named-only": 295,
+        "named-only": 293,
         "no-software-dependency": 0,
-        "understood": 6,
+        "understood": 8,
         "undocumented": 9645
       },
       "out_of_scope": 0,
@@ -557,8 +557,8 @@
       "rows": 9947,
       "table": "functions (distinct names)",
       "templated": 0,
-      "to_do": 9940,
-      "understood_distinct": 6,
+      "to_do": 9938,
+      "understood_distinct": 8,
       "understood_with_open": 1
     },
     {
