@@ -8,8 +8,8 @@ display ID the VC2 supplies, and turn the frame buffer's bit-interleaved pixel i
 colour-map index. One XMAP9 handles the even pixels and one the odd, each at half the pixel clock.
 
 Grades follow [AGENTS.md](../../AGENTS.md). Sources: the XMAP9 Specification, revision 2.1, 29 October 1993 (sha256
-`01f286964acbf1a843483eaad0f4448221e686bc1ef5f7c76ef12bfc02fa64a1`, read in full as text; the bit-interleave tables were read from the
-extracted text, not from page images), the PROM source's Newport files, the IRIX 6.5 IP22 kernel's `newport_init.o` (function
+`01f286964acbf1a843483eaad0f4448221e686bc1ef5f7c76ef12bfc02fa64a1`, read in full as text; the frame-buffer layout table was also checked against
+its page image), the PROM source's Newport files, the IRIX 6.5 IP22 kernel's `newport_init.o` (function
 `initXMAP9`, read in full), the ide diagnostics' visual table, and the public Linux and NetBSD drivers. Where this page says a
 field name from the ide table is a given XMAP9 field, that is **inferred** from the name and the specification's bit positions: the
 header that gives the macro values (`sys/xmap9.h`) is not in the source tree. Board-level depth handling is on the
@@ -28,6 +28,7 @@ header that gives the macro values (`sys/xmap9.h`) is not in the source tree. Bo
 | 3 | read-write, 8 bits | Cursor colour-map MSB: bits 12:5 of the colour-map address of the cursor's four entries |
 | 4 | read-write, 8 bits | Pop-up colour-map MSB, same form |
 | 5 | write 32 bits, read 8 | Mode table: a write is the entry number (5 bits) in the first byte, then the three bytes of the 24-bit entry, most significant first, as one four-byte transfer; reads are one byte at a time through CRS 7 |
+| 6 | none | Unused (specification table 3a) |
 | 7 | read-write, 8 bits | Mode table address, for reads: bit 7 read-port select, bits 6:2 entry, bits 1:0 byte: 0 selects bits 7:0, 1 bits 15:8, 2 bits 23:16 (the specification's translation table, page 15; its prose calls bits 23:16 "byte 0", so a reader who takes the field as the byte number gets the order backwards) |
 
 Mode writes go through a FIFO and take effect in blanking; a read right after a write may return stale data for about ten pixel
@@ -95,6 +96,19 @@ bits. An 8-bit system has two bits only, which are the pop-up bits and the aux b
 and underlay modes (and the 1-bit double-buffered forms). A 24-bit system with pop-up off ignores the pop-up inputs. The mode is
 chip-wide, not per window. The PROM and kernel turn pop-up on in both depths.
 
+### Overlay and underlay modes
+
+**Established** (specification tables 3i and 3j, pp. 19 to 21). Aux data is always colour index, with the mode entry's aux MSB field (bits 23:19) in address bits 12:8 and the value below in bits 7:0. "Data is non-zero" in the selection order means these bits.
+
+| Aux pixel mode | 24-bit system | 8-bit system, pop-up off |
+|---|---|---|
+| 1, underlay | `Aux[7:0]` | `Pup[1:0]` |
+| 2, overlay | `Aux[7:0]` | `Pup[1:0]` |
+| 6, double-buffered overlay | `Aux[3:0]`, or `Aux[7:4]` when overlay buffer select (bit 1) is set | `Pup[0]`, or `Pup[1]` |
+| 7, both | overlay `Aux[3:0]`, underlay `Aux[7:4]` | overlay `Pup[0]`, underlay `Pup[1]` |
+
+Modes 3 to 5 are not listed in the specification (see [errors](#errors-timing-and-ordering)).
+
 ## The visuals the IRIX diagnostics program
 
 **Source** (IRIX 6.5.7 the ide visuals code, read in full; `ng1_setvisual` refuses a
@@ -142,11 +156,32 @@ overlay mask 0xffff00, show the aux planes are interleaved bit-pairs of one plan
 8. underlay data, if enabled;
 9. otherwise video when the mode is video replace (whatever the key says: the last resort the specification names "consistent with XMAP5/7"), else the pixel.
 
-Cursor and pop-up data are global: they ignore the window's display ID. The video path out of the chip is always 24-bit RGB; the video select block offers full 24-bit, spatially dithered 12-bit or truncated 12-bit (section 5.4, p. 27). The spatial dither takes its position from the blanking signal and the even/odd-pixel bit (section 4.3, p. 23). In Starter mode the colour map's 24-bit output is dithered to 4 bits per colour with a 4 by 4 spatial matrix unless the mode entry's bypass bit 14 is set (section 3.4.7, p. 22; the bit, p. 14): each colour is first scaled by 15/16, then dithered against a 4-bit weight chosen by screen position (block diagram, p. 28), and the matrix position restarts at the end of blanking on each line (section 6.5.5, p. 31). **Established.** Unknown: the 16 matrix values, their order and the exact rounding of the scale and compare; would be settled by the XMAP9 netlist or a captured Starter-mode video output of a known ramp (neither held). No software loads them: the register summary (specification table 3a, p. 11), which lists the host-accessible registers, has no matrix register, so the matrix is fixed in the chip (**inferred**).
+Cursor and pop-up data are global: they ignore the window's display ID. The video path out of the chip is always 24-bit RGB; the video select block offers full 24-bit, spatially dithered 12-bit or truncated 12-bit (section 5.4, p. 27), and that truncation is what the bypass bit 14 selects in Starter mode (**inferred** from the block's three outputs and the bit's description). The spatial dither takes its position from the blanking signal and the even/odd-pixel bit (section 4.3, p. 23). In Starter mode the colour map's 24-bit output is dithered to 4 bits per colour with a 4 by 4 spatial matrix unless the mode entry's bypass bit 14 is set (section 3.4.7, p. 22; the bit, p. 14): each colour is first scaled by 15/16, then dithered against a 4-bit weight chosen by screen position (block diagram, p. 28), and the matrix position restarts at the end of blanking on each line (section 6.5.5, p. 31). **Established.** No software loads the matrix: the register summary (specification table 3a, p. 11), which lists the host-accessible registers, has none for it, so it is fixed in the chip (**inferred**). Unknown: the 16 matrix values, their order and the exact rounding of the scale and compare. No shipped software or published source found depends on them: the specification (text and the video-select block diagram on p. 28) gives none, the IRIX 6.5.7 source and the Library have none, and the PROM and kernel turn the video option on only with Express mode set (configuration bits 7 and 6 together, [how software finds the depth](../../platforms/newport/README.md#how-software-finds-the-depth)), so neither ever dithers. Only the chip's netlist would settle it.
+
+### Video formats and alpha
+
+**Established** (specification tables 3m and 3n, pp. 21 and 22; section 4.4). Video data coming in is always RGB, with red in bits 7:0, green in 15:8 and blue in 23:16, and goes to the colour maps tagged with configuration bits 5:4. A per-pixel key input says whether it is shown.
+
+- **Express, in and out:** all 24 bits.
+- **Starter, in:** 4 bits per colour on bits 19:16, 11:8 and 3:0, each repeated to make 8 bits.
+- **Starter, out:** 4 bits per colour from the colour map's output, on bits 23:20, 15:12 and 7:4 (the other half of the bus is the input).
+- **Alpha** (Express only, mode bit 15): the colour map's RGB output is cut to 5-6-5 and alpha fills the freed bits. Output bits 23:19, 15:10 and 7:3 are colour bits. With 8-bit alpha, bits 18:16 are alpha 7:5, bits 9:8 alpha 4:3 and bits 2:0 alpha 2:0. With 4-bit alpha (A3 to A0) the same three fields are A3 A2 A1, then A0 A3, then A2 A1 A0.
 
 ## Frame-buffer pixel layouts
 
-**Established** (specification Table 3d and 3e, p. 17 and 18, from the extracted text). The chip sees the pixel with its colour bits interleaved, most significant bit first. In a 24-bit system the 24-bit RGB layout, written as colour and bit number from `Pix_In` bit 23 down to bit 0, is B0 R0 G0, B1 R1 G1, B2 R2 G2, B3 R3 G3, B4 R4 G4, B5 R5 G5, B6 R6 G6, B7 R7 G7 (so green bit 7 is bit 0 and an 8-bit RGB pixel in bits 7:0 is the top three red, three green and two blue bits, 3-3-2). A 12-bit RGB buffer is the top four bits of each colour in the same interleave: buffer 1 in bits 23:12 and buffer 0 in bits 11:0, each B4 R4 G4 B5 R5 G5 B6 R6 G6 B7 R7 G7. A 12-bit colour-index buffer is index bits 11 to 0 in bits 11:0 (buffer 1 in 23:12). An 8-bit index is bits 7:0; two 4-bit indices put buffer 1 in bits 7:4 and buffer 0 in bits 3:0. The aux inputs are separate: a 24-bit system has 8 aux and 2 pop-up bits (4 and 4 for two 4-bit overlay buffers); an 8-bit system has the two pop-up bits only. Layouts with alpha (RGBA 4448, 3324 double buffered) are in the table and not repeated here. How the host's 32-bit pixel word turns into this interleave is REX3's job ([host pixels](../rex3/host-pixels.md)).
+**Established** (specification Table 3d and 3e, p. 17 and 18, from the extracted text). The chip sees the pixel with its colour bits interleaved, the most significant bit of each colour at the low end. In a 24-bit system the 24-bit RGB layout, written as colour and bit number from `Pix_In` bit 23 down to bit 0, is B0 R0 G0, B1 R1 G1, B2 R2 G2, B3 R3 G3, B4 R4 G4, B5 R5 G5, B6 R6 G6, B7 R7 G7 (so green bit 7 is bit 0 and an 8-bit RGB pixel in bits 7:0 is the top three red, three green and two blue bits, 3-3-2). A 12-bit RGB buffer is the top four bits of each colour in the same interleave: buffer 1 in bits 23:12 and buffer 0 in bits 11:0, each B4 R4 G4 B5 R5 G5 B6 R6 G6 B7 R7 G7. A 12-bit colour-index buffer is index bits 11 to 0 in bits 11:0 (buffer 1 in 23:12). An 8-bit index is bits 7:0; two 4-bit indices put buffer 1 in bits 7:4 and buffer 0 in bits 3:0. The aux inputs are separate: a 24-bit system has 8 aux and 2 pop-up bits (4 and 4 for two 4-bit overlay buffers); an 8-bit system has the two pop-up bits only. With alpha, the single-buffered 4448 form keeps 12-bit RGB (buffer 0 layout) in bits 11:0 and alpha in bits 19:12, most significant bit at bit 12. The double-buffered 3324 form keeps buffer 0 as 8-bit RGB in bits 7:0 with alpha in bits 11:8, and buffer 1 the same way in bits 19:12 and 23:20, again most significant alpha bit lowest. How the host's 32-bit pixel word turns into this interleave is REX3's job ([host pixels](../rex3/host-pixels.md)).
+
+RGB pixels are widened to 24 bits by repeating bits (specification table 3h, p. 19). Each entry lists the `Pix_In` bit feeding each output bit, output bit 7 first; output red is colour-map bits 7:0, green 15:8, blue 23:16. **Established.**
+
+| Mode | Red | Green | Blue |
+|---|---|---|---|
+| 4-bit, buffer 0 | 1 1 1 1 1 1 1 1 | 0 3 0 3 0 3 0 3 | 2 2 2 2 2 2 2 2 |
+| 4-bit, buffer 1 | 5 5 5 5 5 5 5 5 | 4 7 4 7 4 7 4 7 | 6 6 6 6 6 6 6 6 |
+| 8-bit, buffer 0 | 1 4 7 1 4 7 1 4 | 0 3 6 0 3 6 0 3 | 2 5 2 5 2 5 2 5 |
+| 8-bit, buffer 1 (alpha double buffer) | 13 16 19 13 16 19 13 16 | 12 15 18 12 15 18 12 15 | 14 17 14 17 14 17 14 17 |
+| 12-bit, buffer 0 | 1 4 7 10 1 4 7 10 | 0 3 6 9 0 3 6 9 | 2 5 8 11 2 5 8 11 |
+| 12-bit, buffer 1 | 13 16 19 22 13 16 19 22 | 12 15 18 21 12 15 18 21 | 14 17 20 23 14 17 20 23 |
+| 24-bit | 1 4 7 10 13 16 19 22 | 0 3 6 9 12 15 18 21 | 2 5 8 11 14 17 20 23 |
 
 **Established** who does the colour-bit interleave: REX3 writes it and the XMAP9 undoes it. REX3's framebuffer format table is the same plane-bit layout, selected by the `Planes`, `Drawdepth` and `RGBmode` fields (REX3 specification rev. 1.0, section 3.9, tables 22 and 23, pp. 76 and 77), and the XMAP9 gathers each colour back out of the interleaved bits, for example 24-bit red from `Pix_In` bits 1, 4, 7, 10, 13, 16, 19 and 22, most significant first (XMAP9 specification table 3h, p. 19). On the way, each RO1 chip (three in a 24-bit system) merges 4 overlay bits with 8 colour bits per pixel and rotates the even and the odd pixels of each group of eight by 0 to 3 places, following two scan-line bits from REX3, to undo REX3's scan-line stagger; their specification describes no reordering of bits within a pixel (RO1 specification, section 2.0; sha256 `d34e27959a9f30a152a86dd0536c58573aa06881ac05d3c3ff33efe369696937`).
 
@@ -158,6 +193,8 @@ Cursor and pop-up data are global: they ignore the window's display ID. The vide
 - **Display-bus timing.** Configuration bit 3 selects the write timing the chip accepts: fast mode (the reset default) takes a chip-select low time under three half-rate clocks and four clocks plus 5 ns between falling edges; slow mode one clock and two clocks plus 5 ns. Slow mode on a fast monitor cannot be met by the 33 MHz bus; recover by rewriting the configuration byte, switching to a slow monitor, or resetting (p. 12 and 13). The PROM retimes with the pixel clock: [DCBMODE table](../../platforms/newport/prom-bringup.md#dcbmode-words-the-prom-uses).
 - **Write to both chips.** `DCBADDR` 4 writes both XMAP9s with a shared chip select; reads need `DCBADDR` 5 or 6. A mode read writes the entry and byte to the index register (CRS 7), then reads CRS 5 once per byte. The index register is never modified by the chip.
 - **Errors.** None signalled: the chip has no status flag other than the FIFO count, and no error response is described for a reserved mode (mode-table combinations the specification does not list). Unknown; would be settled by a later specification revision.
+
+- **Not stated by the specification.** Which bits the "pixel is non-zero" test looks at (the whole input word or only the bits the mode shows; it matters only where an underlay or video underlay is on), and whether the gamma-bypass bit of the window's mode also applies to cursor and pop-up pixels, which ignore the display ID for colour. Unknown; would be settled by the chip's netlist.
 
 ## Wiring on the Newport board
 
@@ -189,4 +226,8 @@ Checklist: complete
 
 ## Cold read
 
-Last read at 2891a34535bb on 2026-12-24: 0 gaps fixed, 5 hardware-only, 0 model approximations listed below. Partial: the 16 values and order of the Starter-mode video dither matrix and the rounding of its 15/16 scale and compare.
+Last read at 973fcb53635b on 2026-12-28: 6 gaps fixed, 6 hardware-only, 0 model approximations listed below.
+
+There is no QEMU model or manual page for Newport, so the read was against this page and its links alone.
+
+Hardware-only gaps: the Starter-mode dither matrix values, order and rounding; which bits the pixel non-zero test covers; whether gamma bypass applies to cursor and pop-up pixels; reset contents of the mode table and the two colour-map MSB registers; what a mode FIFO overflow or a reserved mode does; what differs between chip revisions.
