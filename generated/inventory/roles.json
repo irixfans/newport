@@ -139,6 +139,7 @@
 "frametable":["id builds it at run time storing the byte pair # # for each of the # entries and then overwriting the last pair with # #"],
 "gfxinit":["id # # id addresses are virtual addresses in that file"],
 "initBt479":["id or id according to the revision then id unless the vc revision read gave zero"],
+"initCMAP":["each entry is an address transfer under mode word id and a colour transfer under id before each entry the routine waits for the display bus back end id bit #", "entries # to # the default colour index map from three # byte tables in id red at id green at id blue at id", "entries id to id the three rgb ramps each entry id of a # entry block holding the grey id", "established irix # # # ip kernel the whole routine and its three data tables"],
 "initClock":["write the # clock bytes"],
 "initRex":["id # binary wait not busy id # id # id # go store # at id id #"],
 "lg1.a":["established from the member objects", "info attach detach initialize download start position cursor create destroy display rendering node validate clip null clip map unmap graphics id maps # bytes the register file and its go aliases pcx swap switch swap buffer scheduling display mode suspend resume set destination planes set screenmask get geometry read display colour maps and display modes aux register private ioctl and a pixel dma entry", "the server loads id and draws through the same mapped register page"],
