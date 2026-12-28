@@ -20,7 +20,7 @@ Sources (hashes and paths in [irix-files.md](../../references/irix-files.md)):
   (the MCO diagnostic header, which says it copies the kernel's VC2 header);
 - the 6.5 base media IP22 kernel archive `ng1.a` (`newport.o`: `newportPositionCursor`, `newportPrivate`; `newport_init.o`: `initVC2`,
   `initNg1Cursor`, `vc2LoadSRAM`, `newportInit`), disassembled and read for those functions;
-- the X server module `ng1.so` (`rex3DisplayCursor`, `rex3InstallCursor`, `rex3CursorOn`, `rex3DrawImage*`);
+- the X server module `ng1.so` (`rex3DisplayCursor`, `rex3InstallCursor`, `rex3CursorOn`, `rex3BlankScreen`, `nfbRealizeCursor`, `vc2LoadDIDTable`, `rex3DrawImage*`);
 - the IP22 PROM image `ip22prom-5.3revE.bin`: the cursor and display-enable routines at 0xbfc1d8c0 and 0xbfc1d2bc (the chips PROM map places the second inside its `Ng1RegisterInit` label, 0xbfc1d1ac to 0xbfc1d444);
 - Linux v7.2-rc7 `include/video/newport.h` and `drivers/video/console/newport_con.c`, and NetBSD `sys/arch/sgimips/gio/newport.c`
   and `newportreg.h` (revisions in the irix-files page).
@@ -80,8 +80,9 @@ Word addresses, **established** for the values written. The bounds of each table
 | 0x0400 to 0x04ff | video-timing frame table | PROM, kernel |
 | **0x0500 to 0x057f** | **cursor glyph (128 words)** | PROM, kernel, X server |
 | 0x0600 | display-ID frame table (DID Entry Pointer, index 5) | PROM, kernel |
-| 0x0f00 | one halfword, the display control value `newportInit` has just written (outside every table; purpose unknown) | kernel |
-| 0x1000 | display-ID line table | PROM, kernel |
+| 0x0f00 | a copy of the Display Control value just written (outside every table). `newportInit` and `ng1_setvideotiming` write the one halfword; the X server's re-initialisation routine ([below](#enable-and-mode)) writes a second, taken from the screen record at +10, at 0x0f01. No reader is in the kernel's `ng1.a`, the X module or the standalone and ide sources, so its use is unknown: a shipped routine that loads RAM Address with 0x0f00 and reads would settle it | kernel, X server |
+| 0x1000 | display-ID line table | PROM, kernel, X server |
+| 0x3000 | second copy of the display-ID line table ([Errata and driver workarounds](#errata-and-driver-workarounds)) | X server |
 
 A 64 x 64 glyph (256 words, [Glyph format](#glyph-format)) would run from 0x0500 to 0x05ff; this map puts nothing else in the extra half, 0x0580 to 0x05ff.
 
@@ -112,7 +113,9 @@ Glyph evidence beyond the figure, **established** for what each writer stores un
   fill and plane 1 the outline, so the fill is code 1 and the outline code 2 (**inferred**, with the code mapping above).
 - Linux sets words 92 and 94 to 0xff00 and clears the rest of 128: plane 1, rows 14 and 15, columns 0 to 7. It is an eight-pixel
   underline in colour code 2 (**inferred**, with the code mapping above) for an 8 x 16 character cell, positioned with Y + 31, which again fits column 0 = bit 15.
-- The X server builds the glyph in a 256-byte buffer when a cursor is first realized (`nfbRealizeCursor`, 6.5 `ng1.so` 0x5e8c15f4; `rex3DisplayCursor` calls it through the screen's function table the first time a cursor is shown). The buffer is zeroed first (a fill with value 0 and length 256 at 0x5e8c1674), then `min(height, 32)` rows are written with the leftmost pixel in bit 31 and the right edge masked to the cursor width, so rows below a shorter cursor stay code 0. Plane 0 is `source AND mask` and plane 1 is `NOT source AND mask`, so a source-set pixel is code 1 and a mask-only pixel is code 2. **Established** [binary] for the planes; the code names rest on the **inferred** mapping. The builder has no second layout (no plane 0 = source, plane 1 = source XOR mask form), so the 6.5 server never builds a code 3 glyph (the 6.2 build is not held and was not compared). The cursor record's third-colour pointer (offset 4) is zero after realizing, and `rex3DisplayCursor` then sends zero for the third colour. What else sets that pointer was not found: **unknown**; the 6.2 `ng1.so` is not held. `rex3InstallCursor` then loads the 128 words (256 bytes) at 0x500 with the cursor switched off, restores the control word and reports the hot spot.
+- The X server builds the glyph in a 256-byte buffer that `nfbRealizeCursor` (6.5 `ng1.so` 0x5e8c15f4) allocates and zeroes. It writes `min(height, 32)` rows with the leftmost pixel in bit 31 and the right edge masked to the cursor width, so rows below a shorter cursor stay code 0. Plane 0 is `source AND mask` and plane 1 is `NOT source AND mask`, so a source-set pixel is code 1 and a mask-only pixel is code 2. **Established** for the planes; the code names rest on the **inferred** mapping.
+- `rex3DisplayCursor` (0x5e8bbf28) rebuilds the glyph when the flag at +12 of the cursor record is zero (realizing sets it to 1). It uses the same two planes, except when the pointer at +4 is set and the byte at +6 of the record it points to is non-zero: then plane 0 is `source` and plane 1 is `source XOR mask`, both masked to the width, so a pixel set in the source but clear in the mask is code 3 (from 0x5e8bc38c). The pointer at +4 also supplies the third colour, three halfwords, to colour-map entry 0x1CE3; it is zero after realizing and the unrealize routine frees it. **Established**. What allocates it or clears the flag is **unknown**: no function of `ng1.so` found by searching for the stores does, and the server program itself was not read; reading `Xsgi` for its writers would settle it.
+- `rex3InstallCursor` then loads the 128 words (256 bytes) at 0x500 with the cursor switched off ([IRIX routines](#irix-routines-that-drive-the-vc2)).
 
 ## Position
 
@@ -219,13 +222,27 @@ PROM and kernel write.
   compared cursor is the cross-hair one is **inferred**: the module owns the string `_SGI_CROSSHAIR_CURSOR` and the code does the
   comparison before any glyph work.
 - A routine inside the symbol range of `rex3CopyWindow` (it issues kernel request 21006, which looks like a video-mode change)
-  ORs **0x9f** into the control register: bit 2 as well. **Inferred** to be a display re-initialisation.
+  ORs **0x9f** into the control register (bit 2 as well), saves that value at RAM 0x0f00 and a halfword from the screen record at 0x0f01, sets the XMAP9 cursor colour-map MSB to 0xE7, switches the cursor off, writes 128 zero words at 0x500, sets the Cursor Entry Pointer to 0x500, and switches the cursor on again as a 32 x 32 glyph (from 0x5e907130). **Established** for the code; **inferred** to be a display re-initialisation.
 - No write of bit 9 was found in `ng1.so`, the kernel or the PROM, other than in the ide command. The X server module was searched for
   display-bus writes to the VC2 control register (all users of `DCBMODE` 0x0084100b); `rex3CopyWindow`'s range was only read around
   those writes.
 
 The Cursor Entry Pointer (index 1) is latched at vertical blanking, so the glyph never changes mid-frame. Cursor error flag: bit 2 of the
 Configuration register (index 0x1f) goes high if cursor processing misses the start of a line; no shipped code was seen to read it.
+
+## IRIX routines that drive the VC2
+
+Each was read in full except where the grade says otherwise. The X server keeps a software copy of Display Control at +8 of its screen record and writes the whole copy. `ng1.so` is the 6.5 X module; `newport.o` is the member of the IP22 `ng1.a`.
+
+| Routine | Where | What it does | Grade |
+|---|---|---|---|
+| `rex3CursorOn` | `ng1.so` 0x5e957710 | Takes an on flag: non-zero ORs 0x90 (cursor function and Cursor Enable) into the copy, zero clears both (the OR at 0x5e957740), then writes Display Control. It does not wait for the bus or the retrace. | established |
+| `rex3BlankScreen` | `ng1.so` 0x5e9c2b64 | If the screen's entry in `rex3_corona_present` (an array at 0x5ea0eb10) is non-zero it returns 0 and writes nothing. Otherwise a non-zero argument clears bit 1 (blanks) and zero sets it, the control register is written and it returns 1. The array marks a flat-panel adapter, **inferred**, since the kernel has a `corona_i2c.o` member. | established |
+| `rex3InstallCursor` | `ng1.so` 0x5e8bc60c | Writes Display Control with 0x90 cleared, loads RAM Address with 0x500, stores the 128 glyph words from the cursor record through CRS 3 (the store loop at 0x5e8bc69c), writes 0x500 to the Cursor Entry Pointer, restores Display Control, then passes the two hot-spot arguments to kernel request 21001 and logs an error if it returns -1. | established |
+| `vc2LoadDIDTable` | `ng1.so` 0x5e8b2d88 | Builds the display-ID tables in host memory, writes the line records into whichever of the two RAM copies (0x1000 or 0x3000, chosen by a flag bit) is not in use, then rewrites the frame table at 0x600 to point there ([below](#errata-and-driver-workarounds)). | inferred (the RAM writes were read, the table-building code only in part) |
+| `newportSetVideoTiming` | `newport.o` +0x1088 | Sets the board word at +148 to 1, so that pointer moves are only recorded ([Position](#position)); calls `ng1_setvideotiming`, and when the board record's pointer at +160 is set, calls `ev1_intr_fromgfx` with 0 before it and 1 after; clears +148 and returns the callee's result. It does not replay the recorded position. | established |
+
+`ng1_setvideotiming` (`newport_init.o` +0x1f70), on the path that loads a timing, saves Display Control and RAM Address, loads the line table at 0x0000 and the frame table at 0x0400, writes 0x0400 to the Video Entry Pointer and a new Scanline Length, sets or clears Display Control bits 6, 5 and 10 from the timing record's flags, writes the control value to 0x0f00 as well and restores RAM Address. **Established** for those writes; the routine's other branches (flat panel, RAMDAC clock) are not described here.
 
 ## Colours
 
@@ -324,7 +341,7 @@ To change monitor: clear the cursor, DID, video-timing, vertical-interrupt, gens
 
 ## Table formats
 
-The VC2 is not a bus master; it reads three tables in its own RAM, which the host fills ([RAM map](#ram-map-the-irix-software-uses)). The cursor glyph is in [Glyph format](#glyph-format). **Established** for both tables below (specification p. 17 to 22, read as text and as the printed figures); the PROM's frame and line tables ([where the tables live](../../platforms/newport/prom-bringup.md#where-the-tables-live)) were not decoded against this grammar.
+The VC2 is not a bus master; it reads three tables in its own RAM, which the host fills ([RAM map](#ram-map-the-irix-software-uses)). The cursor glyph is in [Glyph format](#glyph-format). **Established** for both tables below (specification p. 17 to 22, read as text and as the printed figures); the kernel's 19 frame and line table pairs (the PROM's bytes, [where the constant 29 comes from](#where-the-constant-29-comes-from)) all parse under it: every frame-table pointer lands on the start of a line, every line points to itself and all lines of one table have the same total duration (652 to 855 units), with frame counts adding up to 806 to 1079 lines. **Established** (`newport_init.o` in the IP22 `ng1.a`).
 
 **Video timing** (entry pointer, index 0). Terms: a *state* is the value of 21 timing channels in three groups of seven (A = channels 20 to 14, B = 13 to 7, C = 6 to 0; the specification's channel table lists channel 7 under C, which cannot be right: its own definition is state B = channels 13 to 7 and state C = channels 6 to 0, the table names six channels for B's seven slots and eight for C's seven, so the group range governs and channel 7 is in B, **inferred**); a *state run* is a state and a duration; a *line* is a list of state runs; a *line sequence* is a circular chain of lines. Each duration counts 2-pixel clocks, at most 127.
 
@@ -376,7 +393,7 @@ All **established** (specification p. 11 to 16, 24 and 25) unless marked.
 - **Cursor X offset:** Linux subtracts 8 pixels (21 instead of 29) on board revision 3 where IRIX does not ([cursor origin](#where-the-constant-29-comes-from), [open](#open)). Established; which is right is unknown.
 - **Configuration index:** Linux's header defines the configuration register as index 0x20 where the specification and NetBSD use 0x1f; with a 5-bit index 0x20 would select the Video Entry Pointer, so the revision Linux prints is unreliable ([open](#open)).
 - **Soft-reset discipline:** every shipped driver releases the soft reset before any other VC2 access and holds it across clock changes, the avoidance of the hang above. The kernel polls `STATUS` bit 4 every 16 RAM words ([RAM and register access](#the-cursor-ram-and-how-to-reach-it)).
-- **Display-ID updates:** the specification says a display-ID table edited while the chip reads it costs at most one frame, because the next vertical retrace flushes the FIFO. Unknown: whether any shipped software relies on it; would be settled by a search of the X server and kernel for table writes outside blanking.
+- **Display-ID updates:** the specification says a display-ID table edited while the chip reads it costs at most one frame, because the next vertical retrace flushes the FIFO. The X server edits during scan-out but double-buffers the line records: `vc2LoadDIDTable` (`ng1.so` 0x5e8b2d88) alternates between copies at RAM 0x1000 and 0x3000 by a flag bit, writes the records into the copy not in use, then rewrites the frame table at 0x600 to point into it, with no wait for blanking or read of the REX3 status in the routine. **Established**. A line fetched during the update therefore gets the old record or the new one, so the server does not depend on the flush to repair a half-written record (**inferred**).
 
 ## Behaviour checklist
 
@@ -417,7 +434,7 @@ Entered in [questions](../../questions/README.md#vc2-cursor).
   of the cursor colour-map entries 0x1CE1 to 0x1CE3 the glyph shows, or the VC2 state tables (not held).
 - **Crosshair column width.** One pixel or two ([Position](#position)). The ide command that selects the mode loads no colours; the X
   server loads the three cursor colours whenever it changes the cursor. A board running either would settle it, as would the chip's VHDL source (not held).
-- **Third cursor colour in the X server.** What sets the third-colour pointer in the cursor record (zero after realizing). Would settle it: the 6.2 `ng1.so` or any caller that stores to that record.
+- **Third cursor colour in the X server.** What sets the third-colour pointer in the cursor record and clears its built flag ([Glyph format](#glyph-format)). Would settle it: the writers in `Xsgi`. It does not change what the chip does with code 3.
 - **Configuration revision.** The VC2 revision comes from index 0x1f bits 7 to 5 (000 for the first revision per the specification);
   Linux prints the field, but its header defines the register as 0x20 where the specification and NetBSD use 0x1f; a 5-bit index would
   read the Video Entry Pointer instead, so the revision Linux prints is **inferred** to be unreliable. Differences between revisions are
@@ -425,13 +442,19 @@ Entered in [questions](../../questions/README.md#vc2-cursor).
 
 ## Cold read
 
-Last read at f847a1d64c54 on 2026-12-24: 3 gaps fixed, 10 hardware-only, 8 model approximations listed below. Partial: whether IRIX's cursor sits 8 pixels off on board revision 3, and whether the position lead rather than the 29 sets the origin; how many bits the position comparators take, so where an out-of-range position lands; which code a 64 x 64 set bit drives; whether the crosshair column is one pixel wide or two; register and RAM values after power-on beyond those the page settles; how many clocks a withheld acknowledge lasts; how many clocks cursor line processing takes before the error flag sets; the lane rule on a little-endian CPU; and the raw configuration word an Indy returns.
+Last read at cc09e35b1cf5 on 2026-12-28: 4 gaps fixed, 8 hardware-only, 8 model approximations listed below. No QEMU model of this chip exists, so the page was read as the specification for one.
 
-- X origin: use 29 as IRIX does on every revision; the specification says 31. Partial: the board revision 3 offset and the lead-or-29 question above.
-- Out-of-range position: draw nothing when X or Y exceeds 2047. Partial: what a wrapped (negative) value does.
-- 64 x 64 x 1 mode: draw the one plane as code 1. Partial: which code a set bit drives.
-- Crosshair: draw the column one pixel wide. Partial: whether it is one pixel or two.
-- Power-on state: start unspecified registers and RAM at zero. Partial: values after power-on beyond the page's settled ones.
-- Error flags: never set configuration bits 2 to 4, and never hang on an enable before its tables.
-- Acknowledge: complete each access at once. Partial: the length of a withheld acknowledge.
-- Byte lanes: use the big-endian rule.
+Fixed in this read: the X server's second glyph layout and what drives colour 3; what the X server does when it changes display-ID tables during scan-out; what RAM 0x0f00 holds and who writes it; whether the shipped video tables fit the specification's format.
+
+Hardware-only gaps that remain, each with what a model does meanwhile:
+
+- X origin: use 29 as IRIX does on every revision; the specification says 31. Whether IRIX's cursor sits 8 pixels off on board revision 3, or the position-channel lead sets the origin, is open.
+- Out-of-range position: draw nothing when X or Y exceeds 2047. What a wrapped value does is open.
+- 64 x 64 x 1 mode: draw the one plane as code 1.
+- Crosshair: draw the column one pixel wide.
+- Power-on state: start unspecified registers and RAM at zero.
+- Error flags: never set configuration bits 2 to 4, and never hang on an enable before its tables. The cursor processing deadline in clocks is not known.
+- Acknowledge: complete each access at once; the length of a withheld acknowledge is not known.
+- Byte lanes: use the big-endian rule; the little-endian lane rule and the raw configuration word an Indy returns are not known.
+
+Two software questions remain that do not change a model: what reads RAM 0x0f00 and what sets the X server's third cursor colour.
