@@ -4,7 +4,7 @@ Also looked up as: Newport REX3, NG1 REX3, the Indy and Indigo2 XL raster engine
 
 REX3 is the drawing chip of the Newport graphics board in the Indy (IP24) and the Indigo2 (IP22). It draws into the frame buffer,
 passes host pixel data through the `HOSTRW0` and `HOSTRW1` ports, and reaches the video controller, colour maps and DAC through a
-display control bus (`DCBMODE`, `DCBDATA0`, `DCBDATA1`). The register map is in [registers.md](registers.md), built from the public Linux and NetBSD Newport headers. The pages below cover how the host reaches the chip and the way the Newport board changes between its 8-bit and 24-bit builds; behaviour beyond the drivers' expectations is not yet written.
+display control bus (`DCBMODE`, `DCBDATA0`, `DCBDATA1`). The register map is in [registers.md](registers.md), built from the public Linux and NetBSD Newport headers. This page covers reset, bring-up, interrupts, DMA, the drawing model, the board wiring and what the IRIX kernel, X server and OpenGL core do with the chip; the pages below cover byte lanes, host pixel packing and colour.
 
 Grades follow [AGENTS.md](../../AGENTS.md).
 
@@ -106,19 +106,121 @@ Software workarounds seen in shipped code, driver expectation only: the IRIX ker
 ## Wiring on the Newport board
 
 - **GIO slot and address.** REX3 sees only the two low slot bits and assumes the two high ones are 1, so a board answers at 0x1f000000, 0x1f400000, 0x1f800000 or 0x1fc00000 (slots C to F; the Indy's graphics slot and the two PROM-probed bases are on [the Newport page](../../platforms/newport/README.md) and [the PROM page](../../platforms/newport/prom-bringup.md#phase-b-probe-each-rex3-base)). Up to four heads (specification p. 84, **established**).
-- **Display bus.** `DCBADDR` decode, **established** (p. 82): 0 VC2; 1 both colour maps (write only); 2 colour map 0; 3 colour map 1; 4 both XMAP9 (write only); 5 XMAP9 0; 6 XMAP9 1; 7 RAMDAC; 8 and 9 the two video-option channels; 10 to 14 undefined; 15 reserved. Linux's register names give 10 and 11 to LG3 chips, names the specification does not give ([registers.md](registers.md#enum-dcbaddr), inferred). Indigo2 boards also answer at 0xa, a board register, see [the Newport page](../../platforms/newport/README.md#open) and [the kernel table](#display-bus-mode-words-in-the-kernel).
+- **Display bus.** `DCBADDR` decode, **established** (p. 82): 0 VC2; 1 both colour maps (write only); 2 colour map 0; 3 colour map 1; 4 both XMAP9 (write only); 5 XMAP9 0; 6 XMAP9 1; 7 RAMDAC; 8 and 9 the two video-option channels; 10 to 14 undefined; 15 reserved. Linux's register names give 10 and 11 to LG3 chips, names the specification does not give ([registers.md](registers.md#enum-dcbaddr), inferred). On flat-panel systems slave 12 is a PCD8584 I2C master ([panel transfers](../../platforms/newport/prom-bringup.md#the-panel-transfers)). Indigo2 boards also answer at 0xa, a board register, see [the Newport page](../../platforms/newport/README.md#open) and [the kernel table](#display-bus-mode-words-in-the-kernel).
 - **Interrupt and reset lines.** [Interrupts](#interrupts) above; the graphics reset is a bit in the memory controller (Indy) or the port-configuration word (Indigo2), in the [chips repository](https://github.com/jamesbraid/chips/blob/main/platforms/ip22/graphics-reset-and-retrace-latch.md).
 - **Transceivers.** The Indy PROM leaves `EXTREGXCVR` clear and the Indigo2 sets it ([PROM page, phase B](../../platforms/newport/prom-bringup.md#phase-b-probe-each-rex3-base)): **established** as what the PROM writes, **unknown** which board has which physical part; would be settled by the board's schematic, which is not held.
+
+## Drawing model
+
+**Established** from the REX3 specification (sections 3.1 to 3.6, p. 20 to 44) unless marked. A design description, not a measurement.
+
+**Starting a primitive.** `DRAWMODE0` bits 1:0 pick the operation (0 nothing, 1 read, 2 draw, 3 screen-to-screen copy) and bits 4:2 the addressing (0 span, 1 block, 2 integer line, 3 fractional line, 4 antialiased line). A store to any register at its offset plus 0x800 writes the register and then starts the primitive; `SETUP` (0x30) computes the octant and Bresenham terms without drawing and, like `LSSAVE` (0x3c) and `LSRESTORE` (0x38), must not be written through the alias. `DOSETUP` (bit 5) does the set-up as part of the start. With `DOSETUP` clear, `XEND`, `XYMOVE`, `XYWIN`, the draw mode and the octant must not be written through the alias when the write changes where the X run ends (p. 146).
+
+**How far one start goes.** `STOPONX` (bit 8) and `STOPONY` (bit 9) decide it. Both clear: one pixel, or with `COLORHOST` the pixels packed into the one `HOSTRW` transfer. `STOPONX` with `LENGTH32` (bit 15): up to 32 pixels, which is the pattern-register case, never crossing into the next row. `STOPONX` alone: one span. Both set: the whole block or line. In block mode the chip reloads `XSTART` from `XSAVE` at the end of each row and steps Y towards `YEND`; `XSAVE` is written whenever the host writes `XSTART`. `SKIPFIRST` and `SKIPLAST` (bits 10 and 11) apply to lines only, and `SKIPLAST` leaves the position on the end point. `LRONLY` (bit 19) abandons a span whose `XEND` is below `XSTART`. Right-to-left runs are supported for copies only.
+
+**Coordinates.** Positions are two's complement with a 4-bit subpixel fraction for lines. The frame buffer is 1280 by 1024 displayed pixels plus 64 off-screen columns at the right, and its upper left pixel is (4096, 4096) in the chip's space. `XYWIN` (0x1324, x in the high half) is added to the drawing coordinates, so a window system using its own 0,0 loads it with the window origin plus 4096 on each axis. `DRAWMODE1` `YFLIP` (bit 6) puts the origin at the lower left, and then `XYWIN` y is 9215 (9K - 1) minus the window's distance up from the bottom of the screen. `XYOFFSET` (`DRAWMODE0` bit 20) adds `XYMOVE` to the start point of a draw.
+
+**Clipping and masking.** Writes outside the frame-buffer memory are culled; reads are not culled or masked. `CLIPMODE` bits 4:0 enable five rectangles. Each `SMASKnX` and `SMASKnY` holds minimum in the high half and maximum in the low half. `SMASK0` is window-relative (biased like the drawing coordinates) and clips to its inside; `SMASK1` to `SMASK4` are absolute screen coordinates, unaffected by `XYWIN` and `YFLIP`, so the host adds the 4096 bias itself. A pixel is written when it is inside at least one enabled rectangle of 1 to 4 (or all four are disabled) and inside rectangle 0 (or it is disabled). `CLIPMODE` bits 12:9 (`CIDMATCH`) add a window-ID test against the pixel's two stored ID bits, off when all four are set. `WRMASK` then selects the bits written, in frame-buffer plane order (below), and for the auxiliary planes only its low 12 bits count.
+
+**Screen-to-screen copy.** Operation 3 with span or block addressing, `STOPONX` and `STOPONY` set for a whole rectangle: the source is the `XSTART` to `XEND` rectangle and the signed `XYMOVE` (x high, y low, read through `YFLIP`) is the offset to the destination. The host orders the corners so an overlapping copy does not overwrite its source, and leaves `XYOFFSET` clear. The revision history says the chip does not add `XYMOVE` to the screen masks, so the host does (p. 146).
+
+**Fast clear.** `DRAWMODE1` `FASTCLEAR` (bit 17) with a span or block draw and both stop bits fills 32 pixels per clock from `COLORVRAM` (0x1c), with no shading, stipple, dither or blend, left to right only. `DRAWDEPTH` and `RGBMODE` must be set before `COLORVRAM` is loaded. The chip turns it off while window-ID checking is on.
+
+**Patterns.** `ZPATTERN` and `LSPATTERN` are used most significant bit first; the colour a set or clear bit selects is in [colour-and-patterns.md](colour-and-patterns.md). `LSMODE` holds the down counter (bits 7:0), the repeat count (15:8, 1 to 255), the counter's saved copy (23:16) and the pattern length minus 17 (27:24).
+
+**Plane order of `WRMASK`.** At 24 bits the frame buffer interleaves the components (B0 R0 G0 up to B7 R7 G7 from bit 23 down to bit 0, [XMAP9 page](../xmap9/README.md#frame-buffer-pixel-layouts)), and the write mask follows that order, not the order of a host pixel. The X server converts a plane mask with a 256-entry table `rex3RGBMask` (`ng1.so`, 0x5ea0d230) that moves bit i of a component to bit 21 - 3i, then places green as is, red shifted left 1 and blue shifted left 2; 255 becomes 0x249249 (**established** [binary], in `rex3ValidateReducedGC`, 0x5e8f4f04).
 
 ## Algorithms
 
 Line set-up and drawing are in the specification's line section (p. 36 to 41); the repository had no write-up, so this is a summary of what it states (**established**, a design description, not a measurement).
 
 - All lines are Bresenham, not DDA: exact positioning, no division at set-up for aliased lines, and one algorithm for aliased and antialiased lines and polygon edges. `BRESROUND`, the top eight bits of `BRESRNDINC2`, has one bit per octant (most significant bit octant 1, p. 146) and picks whether the decision term `d` compares as `d < 0` or `d <= 0`, which gives lines without hysteresis.
+- **Stepping.** Loop for one pixel less than the major length: when `d` is below zero take the major-axis step and add `incr1`, otherwise step both axes and add `incr2` (p. 43 and 44). The specification numbers the octants, which is the order of the `BRESROUND` bits:
+
+| Octant | X | Y | Major axis |
+|---|---|---|---|
+| 1 | + | + | X |
+| 2 | + | + | Y |
+| 3 | - | + | Y |
+| 4 | - | + | X |
+| 5 | - | - | X |
+| 6 | - | - | Y |
+| 7 | + | - | Y |
+| 8 | + | - | X |
+
+  With major length M and minor length m, `incr1 = 2m` and `incr2 = 2(m - M)`, and `d` starts at `2m - M` (the printed octant 8 case reads `2dy - 2dx`, taken as a misprint: **inferred**).
 - **Integer line.** Set-up `d = 2dy - dx` in 5 clocks; the chip works out the octant; 1 clock per pixel; `SKIPFIRST` and `SKIPLAST` leave out the end points. The registers saved over a context switch are the current position, the end point, `BRESD` and the octant and increments words.
 - **Fractional line.** Position in 16.4 fixed point; `d = 3dy - 2dx + 2(dx*yfrac - dy*xfrac)` (every GL line uses the `3dy - 2dx` form because of its coordinate system) from a serial multiplier, with the fractional end-point pixels drawn separately.
-- **Antialiased line.** One pixel wide; two pixels (one on each side in the minor-axis direction) per major-axis step, 3 clocks per pair, with coverage indexed by the fraction of the signed distance `s` through the `AWEIGHT` table, which the host reloads whenever the slope `BRESE1` changes. The host must compute the slope from coordinates with their seven low mantissa bits cleared to match REX3's 4-bit subpixel snapping (p. 148). The top and bottom antialiased edge primitives were removed from the instruction set and remain in the text to show how to build the masks; they are not supported.
-- Spans, blocks and the pixel arithmetic that follows (shading, dither, blend, logic operation) are in [colour-and-patterns.md](colour-and-patterns.md). What software loads into `AWEIGHT0`, `AWEIGHT1` and `BRESRNDINC2` for antialiased lines is **unknown**: the kernel and PROM only clear them, and the Newport OpenGL core (the `IP22NG1` architecture library) is not in the held media (the held architecture directories are `GENERIC` and `IP20LG1MC`; no held binary builds the 0xfedcba98 or 0x87654321 constants). A release that holds that library would settle it. The specification gives the weight table's role, not its contents.
+- **Antialiased line.** One pixel wide; two pixels (one on each side in the minor-axis direction) per major-axis step, 3 clocks per pair, with coverage indexed by the fraction of the signed distance `s` through the `AWEIGHT` table, which the host reloads whenever the slope `BRESE1` changes. The host must compute the slope from coordinates with their seven low mantissa bits cleared to match REX3's 4-bit subpixel snapping (p. 148). With `s` the signed distance on the minor axis (set up as `yfrac + e1*(0.5 - xfrac) - 0.5`, `e1` being the minor slope in `BRESE1`), the two pixels get table entries `f(s)` and `f(1 - s)` for `s` from 0 to 1, and `f(1 + s)` and `f(-s)` for `s` from -1 to 0, using the fraction and its one's complement as the index; the line blends them with source factor alpha and destination factor one minus alpha (p. 39). The sixteen 4-bit entries run from most to least coverage across `AWEIGHT0` then `AWEIGHT1` (p. 146). `ENDPTFILTER` (`DRAWMODE0` bit 22) scales the coverage of both end pixels down by up to 8 from the end point's fraction, and a skipped end is not filtered. The top and bottom antialiased edge primitives were removed from the instruction set and remain in the text to show how to build the masks; they are not supported.
+- Spans, blocks and the pixel arithmetic that follows (shading, dither, blend, logic operation) are in [colour-and-patterns.md](colour-and-patterns.md).
+- **What the OpenGL core loads for antialiased lines.** The Newport OpenGL core of IRIX 6.5.22 (`usr/gfx/arch/IP22NG1/libGLcore.so`, sha256 `e4059b269686d144478237330b745d3b27330d96e12826e559a1df922e773fdb`) writes `AWEIGHT0` = 0xfedcba98, `AWEIGHT1` = 0x87654321 and `BRESRNDINC2` = 0x96000000 (`BRESROUND` 0x96) once, when it initialises a context (0x0d9351a8 to 0x0d9351bc), a linear ramp of weights. No other hardware store to the two weight registers was found in its antialiased line routines, so it does not reload the table per slope as the specification describes (**established** [binary] for the three stores; the absence covers the line routines read).
+
+## Routines that drive the chip
+
+### Other kernel routines
+
+The same archive as the register table below (IRIX 6.5 IP22 `ng1.a`); offsets are into each member's text. All read in disassembly. The members:
+
+| Member | What it holds | Grade |
+|---|---|---|
+| `newport_dma.o` | `Ng1PixelDma` (0x5fc), the host pixel DMA request: it checks sizes against 0x180000 bytes and 1024 rows, maps the buffer and runs the memory controller, reading `STATUS` (0x1338) but writing no draw register. | established |
+| `newport_retrace.o` | The retrace-time half of the driver: it applies pending buffer swaps as XMAP9 mode-table writes (`DCBMODE` 0x06300250), loads gamma ramps into the Bt445 or the colour maps (0x1f00, 0x1e00) and reads the current scan line from VC2 register 0x0b. | established (read at 0x248) |
+| `newport_tp.o` | The kernel's text console on the graphics screen: it waits for the chip, loads colours, fills boxes, plots points, draws glyph rows through `ZPATTERN` go (0x814) under `DRAWMODE0` 0x9106 and moves the cursor. | established (read at 0x1e8) |
+| `corona_i2c.o` | The flat-panel I2C driver behind `ng1_i2cProbe` (0x7c): every transfer goes to display-bus slave 12 with mode words 0x0099b601 plus the register select shifted left 4. | established |
+
+| Routine | What it does to the chip | Grade |
+|---|---|---|
+| `newportInitialize` | (`newport.o` 0x384) Calls `newportInit`; on an Indigo2 writes 0xf to slave 10 under `DCBMODE` 0x00844501; waits on `STATUS` bit 3, then reads `TOPSCAN` (0x1320), adds 1, masks with 0x3ff and keeps it at board record +164 and +168 (0x4c8). | established |
+| `newportPositionCursor` | (`newport.o` 0x524) Keeps the requested position at record +140 and +144; unless +148 holds off updates, adds 29 to x and 31 to y less the hot spot, waits on `STATUS` bit 4, and writes 0x02000000 or x shifted 8, then 0x03000000 or y shifted 8, under `DCBMODE` 0x0084100b (0x5b8), restoring `DCBMODE`. | established |
+| `newportValidateClip` | (`newport.o` 0x6d0) Turns a window's clip list of up to four rectangles into the `SMASK1` to `SMASK4` words, `XYWIN` (0x1324) and `CLIPMODE` (0x1328), copying them to the chip at 0x7d0 to 0x808. | established |
+| `newportPcxSwap` | (`newport.o` 0xb44) Context switch: waits on `STATUS` bit 3, saves 48 registers from 0x0 to 0x238 and loads the next context's, converting the four slope words to sign and magnitude (0xe8c to 0xef8). | established |
+| `ip22_newportInterrupt` | (`newport.o` 0x1754) Reads `STATUS` once; with bit 6 set and a video option present calls `ev1_interrupt`, with bit 5 set calls `ip22_newportRetrace`; then, for FIFO flags 0xc0000 or when neither 0x60 bit was set, calls `newportFIFO` if bit 0 of two kernel bytes ANDed is set. | established |
+| `ip24_newportInterrupt` | (`newport.o` 0x1830) The Indy form of the handler, testing the same `STATUS` masks 0x60 and 0xc0000 as `ip22_newportInterrupt` (0x1754) and calling the IP24 retrace routine. | established |
+| `Ng1PixelDma` | (`newport_dma.o` 0x5fc) Host pixel DMA: rejects more than 0x180000 bytes, 1024 rows or 0xffff pixels of width with error 22, picks the memory controller mode 80 for a write or 82 for a read, waits on `STATUS` bit 3 and runs the engine, returning 14 after 0xc350 polls; it writes no draw register. | established (read in `newport_dma.o`) |
+| `newportFIFO` | (`newport.o` 0x0) FIFO interrupt service: clears bit 0 of an interrupt mask byte, polls bit 0 of the status byte every microsecond up to 2000000 times between `gfx_waitf_on` and `gfx_waitf_off`, on timeout logs a message and reports the board's error, then sets the mask bit again; no REX3 register is touched. | established (read at 0x88) |
+| `ip22_newportRetrace` | (`newport.o` 0x15b8) Calls `newportRetraceHandler`, then pulses the board's bits in the byte at physical 0x1fbd901f, clearing them and setting them again with a bus flush between. | established (read at 0x1614) |
+| `ng1_i2cWrite` | (`corona_i2c.o` 0x40) Waits while `STATUS` bit 4 is set, stores 0x0099b601 or the register select shifted 4 to `DCBMODE` (0x238) and the data byte to `DCBDATA0` + 3 (0x243). | established (read at 0x70) |
+| `rex3Clear` | (`newport_init.o` 0x1ec) Waits on `STATUS` bit 3 and clears ID planes (`WRMASK` 0x33), pop-up (0xcc), then overlay (0xffff00) and colour (0xffffff) on a 24-bit board or 0xff on an 8-bit one, each with `DRAWMODE0` 0x326 to `XYENDI` go (0x954) 0x053f03ff. | established |
+| `SetGammaIdentity` | (`newport_init.o` 0x360) Under `DCBMODE` 0x00846381 writes address 0, then under 0x00846393 writes 256 words with the index in each of the three bytes, waiting on `STATUS` bit 4 every sixteenth. | established |
+| `vc2LoadSRAM` | (`newport_init.o` 0x698) Waits on `STATUS` bit 4, writes 0x07000000 or the VC2 RAM address shifted 8 under `DCBMODE` 0x0084100b, then halfwords under 0x00841032 at `DCBDATA0` + 2 (0x242), waiting every 16. | established |
+| `initVC2` | (`newport_init.o` 0x744) Writes VC2 index 0x1f (0x0003 when a timing-record field is under 70, else 0x0001), loads the timing tables with `vc2LoadSRAM` at words 0 and 0x400, sets index 0 to 0x0400, index 7 to 0x0600 and index 5 to 0x0600, calls `initNg1Cursor` and builds the display-control word in index 0x10. | established |
+| `initNg1Cursor` | (`newport_init.o` 0x9b8) Loads a 256-byte glyph as 128 halfwords at VC2 RAM 0x500, sets VC2 index 1 to 0x0500 and indexes 2 and 3 to 0, then writes CMAP entries from 0x1ce0 with 0, 0xff000000 and 0xffffff00. | established (read at 0xaa8) |
+| `initRex3` | (`newport_init.o` 0x1154) Loads `CONFIG`, stores 0 to `DCBRESET` (0x115c), waits on `STATUS` bit 3, zeroes the draw, stipple, colour and mask registers, sets `XYWIN` 0x10001000 and ends with `DRAWMODE1` 0x30007109. | established |
+| `ng1_setvideotiming` | (`newport_init.o` 0x1f70) Waits on `STATUS`, saves `DCBMODE` and VC2 indexes 0x10 and 0x07, copies a nine-word timing record, sets the clock with `initClock`, writes `TOPSCAN` as (1023 - y) masked with 0x3ff when y changed (0x2384), reloads the VC2 tables and restores index 7 and `DCBMODE`; record byte +43 equal to 0x82 takes the flat-panel path. | established |
+| `newportRetraceHandler` | (`newport_retrace.o` 0x40) Counts frames and works through 32 pending buffer swaps: on expiry it waits for the XMAP9 FIFO (`DCBMODE` 0x010462a1) and writes the mode-table word slot shifted 24 or mode under 0x06300250, 0x02940250 or 0x01040250 by pixel clock (120 and up, 60 and up, below); every 64 frames it rechecks a flat panel. | established |
+| `newportSetDisplayMode` | (`newport_retrace.o` 0x7f8) The same XMAP9 mode-table write (0x838 to 0x8dc) for one entry, 0 to 31; other entry numbers return error 22. | established (read at 0x838) |
+| `newportSetGammaRamp` | (`newport_retrace.o` 0x8f8) Ramp 0 loads the Bt445 with 256 RGB words (0x00846393); ramps 1 and 2 load CMAP entries from 0x1e00 and 0x1f00 (address 0x1084808a, data 0x008480a3), waiting on `STATUS` bit 4 every sixteenth. | established |
+| `newportFrameInfo` | (`newport_retrace.o` 0xc3c) Totals the lines of the timing table and reads the current line from VC2 register 0x0b through 0x00841009 and 0x0084101a, saving and restoring `DCBMODE`; -1 when record field +148 is set. | established |
+| `newport_init` | (`newport_tp.o` 0x0) Prepares the chip for the text console with a single register store: the draw mode word `DRAWMODE1` = 0x30007109 (copy, colour index, 8-bit, RGB/CI planes), the same word `initRex3` (0x1154) ends with. | established |
+| `ng1_mapcolor` | (`newport_tp.o` 0x10) Waits for the CMAP FIFO (0x00848141, `STATUS` bit 4), then writes command byte 7, the halfword address and the word r, g, b in bits 31:8, then command byte 3. | established |
+| `newport_color` | (`newport_tp.o` 0xbc) Waits on `STATUS` bit 3, keeps its argument in a static word and stores it to `COLORI` (0x224). | established |
+| `newport_sboxfi` | (`newport_tp.o` 0xe8) Filled rectangle: `DRAWMODE0` 0x326, `XYSTARTI` and `XYENDI` go (0x954) with y taken from 1024. | established |
+| `newport_pnt2i` | (`newport_tp.o` 0x134) One point: `DRAWMODE0` 6, then `XYSTARTI` go (0x950) with x shifted 16 or (1024 - y). | established |
+| `newport_drawbitmap` | (`newport_tp.o` 0x170) Glyph: `DRAWMODE0` 0x9106, `BRESOCTINC1` 0x01000000, each row to `ZPATTERN` go (0x814), in columns of 16 pixels. | established |
+| `newport_position_cursor` | (`newport_tp.o` 0x6b8) Adds 26 to x and 30 to y and writes the same two VC2 words as `newportPositionCursor` (0x524) under 0x0084100b, without saving `DCBMODE`. | established |
+| `ng1_i2cProbe` | (`corona_i2c.o` 0x7c) Records the board, calls `ng1_i2cWrite` with zeros, polls `STATUS` bit 4 up to 5 times; if still busy writes 0 to `DCBRESET` (0x1340) and returns 0, else 1. | established |
+
+### X server routines
+
+Read from the IRIX 6.5 `ng1.so` (sha256 `4ff30c46...6c71`); addresses are link addresses. These are the server's expectations of the chip.
+
+| Routine | What it does to the chip | Grade |
+|---|---|---|
+| `rex3ValidateVisual` | (0x5e89530c) Clears newly exposed window regions: base planes with `WRMASK` 0xffffff and `DRAWMODE1` 0x3000f319, or 0xff and 0x3000f109 on an 8-bit board (byte +0x2e equal to 8); pop-up 0xcc with 0x3000710d and overlay 0xffff00 with 0x3000710c; `DRAWMODE0` 0x326, `COLORI` 0, start to `XYENDI` go (0x954); then rebuilds the VC2 display-ID table. | established |
+| `rex3CopyRect` | (0x5e8f2de8) `DRAWMODE1` from the logic op and window mode (with `DBLSRC` 0x20 when the back buffer is the source), `WRMASK`, `DRAWMODE0` 0x327, corners ordered by overlap direction, then `XYMOVE` go (0x914) with dx in the high half. | established (read at 0x5e8f2f28) |
+| `rex3CopyWindow` | (0x5e903d00) Per plane layer: `DRAWMODE1` 0x3000f319 with `WRMASK` 0xffffff for RGB planes, else 0x30000000 or the layer's mode; `DRAWMODE0` 0x327; per box `XYSTARTI`, `XYENDI` and `XYMOVE` go (0x914), boxes ordered for overlap. | established (read at 0x5e904338) |
+| `rex3DrawSolidRects` | (0x5e8a1e4c) `DRAWMODE0` 0x326 and `COLORI`; on the index planes with copy, clear, set or inverted-copy it fast-clears instead: `COLORVRAM` (0x1c), then `DRAWMODE1` with bit 17 set (0x30020000 or the base), and each rectangle to `XYENDI` go (0x954). | established (read at 0x5e8a1fa4) |
+| `rex3DrawMonoImage` | (0x5e8b0134) `WRMASK`, `DRAWMODE1`, `DRAWMODE0` 0x9106 (variants 0x9122 and 0x1106), `BRESOCTINC1` 0, `COLORI`, the corners, then one `ZPATTERN` go (0x814) store per 32 bits of row. | established (read at 0x5e8b016c) |
+| `rex3DrawOpaqueMonoImage` | (0x5e908394) As `rex3DrawMonoImage` with the opaque stipple bit 16 set, `DRAWMODE0` 0x19106, 0x19102 or 0x11106, and the background in `COLORBACK` (0x18). | established (read at 0x5e908468) |
+| `rex3PolyGlyphBlt` | (0x5e8a4560) With one to four clip boxes loads `SMASK1` to `SMASK4` (0x1300 to 0x131c) and `CLIPMODE` from `rex3ClipMode` (0x5ea0d220: 1, 0x1e02, 0x1e06, 0x1e0e, 0x1e1e), draws each glyph row by `ZPATTERN` go under `DRAWMODE0` 0x9106, and restores `CLIPMODE` 0x1e00; more boxes are clipped in software. | established (read at 0x5e8a48b8) |
+| `rex3DisplayCursor` | (0x5e8bbf28) Converts a new X cursor to the VC2 two-plane 32 by 32 glyph, sets display control through 0x0084100b (data 0x10000000 or flags shifted 8), sets the hot spot with kernel request 21001 and writes three colours to CMAP 0x1ce1 to 0x1ce3. | established (read at 0x5e8bc0b8) |
+| `rex3ReadImage` | (0x5e8dc554) Below 7000 bytes: `DRAWMODE0` 0x45, `DRAWMODE1` with `RWPACKED` 0x80 and `PREFETCH` 0x04000000, a dummy store to `HOSTRW0` go (0xa30), a wait on `STATUS` bit 3 (0x133c) and word reads; from 7000 up, 0x145, `SETUP` and kernel request 21002 in pieces of 0x180000 bytes. | established (read at 0x5e8dc620) |
+| `rex3ReadImage12` | (0x5e953ca0) The 12-bit form of `rex3ReadImage` (0x5e8dc554): the same 7000-byte split, `DRAWMODE0` 0x45 or 0x145 and request 21002. | established (read at 0x5e953d68) |
+| `rex3ReadImage24` | (0x5e954d44) The 24-bit form of `rex3ReadImage` (0x5e8dc554): the same 7000-byte split, `DRAWMODE0` 0x45 or 0x145 and request 21002. | established (read at 0x5e954dd0) |
+| `rex3DrawImage` | (0x5e897ccc) `DRAWMODE0` 0x46, `WRMASK`, `BRESOCTINC1` 0; under 16384 bytes writes pixels to `HOSTRW0` go (0xa30), otherwise kernel request 21002 in pieces of 0x180000 bytes. | established (read at 0x5e897dd8) |
+| `rex3DrawImage12` | (0x5e9545b8) The 12-bit form of `rex3DrawImage` (0x5e897ccc): `DRAWMODE0` 0x46, the same 16384-byte split and request 21002. | established (read at 0x5e9546c4) |
+| `rex3DrawImage24` | (0x5e8de534) The 24-bit form of `rex3DrawImage` (0x5e897ccc): `DRAWMODE0` 0x46, the same 16384-byte split and request 21002. | established (read at 0x5e8de5f0) |
+| `rex3ValidateReducedGC` | (0x5e8f4f04) Picks colour and plane-mask words by the window's hardware mode, the low half of `DRAWMODE1`: 0x7001, 0x7109, 0x710c, 0x710d, 0x7211, 0xf001, 0xf109, 0xf211 or 0xf319 (0x7211 and 0xf211 are the 12-bit host depth), widening RGB colours for 0xf109 and 0xf211 and reordering the mask through `rex3RGBMask` (0x5ea0d230). | established (`rex3RGBMask`) |
 
 ## What the IRIX 6.5 IP22 kernel does with each REX3 register
 
@@ -224,7 +326,7 @@ The kernel's mode words are the PROM's, decoded in [the PROM page](../../platfor
 | revision differences | [Reset state and revisions](#reset-state-and-revisions) |
 | software expectations (IRIX, PROM, Linux) | [What the IRIX 6.5 IP22 kernel does with each REX3 register](#what-the-irix-65-ip22-kernel-does-with-each-rex3-register) |
 | pixel formats and arithmetic | [colour-and-patterns.md](colour-and-patterns.md) and [host-pixels.md](host-pixels.md#packing-per-depth) |
-| algorithms | [Algorithms](#algorithms) |
+| algorithms | [Drawing model](#drawing-model) and [Algorithms](#algorithms) |
 | errata and driver workarounds | [Revisions, errata and driver workarounds](#revisions-errata-and-driver-workarounds) |
 | board wiring | [Wiring on the Newport board](#wiring-on-the-newport-board) |
 
@@ -232,4 +334,16 @@ Checklist: complete
 
 ## Cold read
 
-Last read at 2b29badf0ef6 on 2026-12-24: 2 gaps fixed, 8 hardware-only, 0 model approximations listed below.
+Last read at 47bc1f5b1840 on 2026-12-28: 5 gaps fixed, 9 hardware-only, 0 model approximations listed below. No QEMU model exists for this chip, so the page was read on its own.
+
+Hardware-only gaps that remain:
+
+- The polarity of `CONFIG.EXTREGXCVR`, which the specification states both ways.
+- Which board has the registered transceivers.
+- Reset values of the registers the specification gives none for.
+- What `STATUS.VERSION` reads on revision 0 silicon.
+- What a display-bus slave that never acknowledges does in a handshake mode.
+- Whether spans and lines cost the draw set-up clocks of the revision history or of the line section.
+- Whether revision 1 silicon still ignores a write after `HOSTRW1`.
+- Whether the revision 1 burst-read bugs were fixed in a later part.
+- The function of the Indigo2 board register at display-bus slave 10.
