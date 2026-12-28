@@ -48,10 +48,10 @@
 {"doc":"generated/c/rex1.h:663","grade":"named-only","row":118,"section":"","state":"To do"}
 {"doc":"devices/bt479/README.md#lg1_mapcolor","grade":"understood","row":119,"section":"`lg1_mapcolor`","state":"Done"}
 {"doc":"devices/bt479/README.md#lg2_mapcolor","grade":"understood","row":120,"section":"`lg2_mapcolor`","state":"Done"}
-{"doc":"devices/rex1/README.md#what-each-shipped-routine-does-per-call","grade":"named-only","row":121,"section":"What each shipped routine does per call","state":"To do"}
+{"doc":"devices/rex1/routines.md#kernel-text-port-lg1a-light_tpo","grade":"understood","row":121,"section":"Kernel text port (`lg1.a`, `light_tp.o`)","state":"Done"}
 {"doc":"platforms/lg1/README.md#independent-check-of-this-section","grade":"named-only","row":122,"section":"Independent check of this section","state":"To do"}
-{"doc":"devices/rex1/README.md#commands-the-software-issues-kernel-prom-and-netbsd","grade":"named-only","row":123,"section":"Commands the software issues (kernel, PROM and NetBSD)","state":"To do"}
-{"doc":"devices/rex1/README.md#quick-answers","grade":"named-only","row":124,"section":"Quick answers","state":"To do"}
+{"doc":"devices/rex1/routines.md#kernel-text-port-lg1a-light_tpo","grade":"understood","row":123,"section":"Kernel text port (`lg1.a`, `light_tp.o`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#kernel-text-port-lg1a-light_tpo","grade":"understood","row":124,"section":"Kernel text port (`lg1.a`, `light_tp.o`)","state":"Done"}
 {"doc":"devices/rex3/README.md#register-by-register","grade":"named-only","row":132,"section":"Register by register","state":"To do"}
 {"doc":"devices/rex3/README.md#display-bus-mode-words-in-the-kernel","grade":"named-only","row":135,"section":"Display-bus mode words in the kernel","state":"To do"}
 {"doc":"devices/rex3/README.md#what-the-irix-65-ip22-kernel-does-with-each-rex3-register","grade":"named-only","row":138,"section":"What the IRIX 6.5 IP22 kernel does with each REX3 register","state":"To do"}
@@ -99,54 +99,55 @@
 {"doc":"platforms/lg1/README.md#kernel-the-user-visible-interface","grade":"named-only","row":756,"section":"Kernel: the user-visible interface","state":"To do"}
 {"doc":"platforms/lg1/README.md#kernel-and-x-server-irix-53-and-65-what-the-model-needs-beyond-the-prom","grade":"named-only","row":807,"section":"Kernel and X server (IRIX 5.3 and 6.5): what the model needs beyond the PROM","state":"To do"}
 {"doc":"platforms/lg1/board-config-byte.md#who-reads-the-0x2c-word","grade":"named-only","row":1522,"section":"Who reads the +0x2c word","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#aux1-and-the-double-buffer","grade":"named-only","row":1841,"section":"`AUX1` and the double buffer","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":1860,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#aux1-and-the-double-buffer","grade":"named-only","row":1889,"section":"`AUX1` and the double buffer","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#aux1-and-the-double-buffer","grade":"named-only","row":1891,"section":"`AUX1` and the double buffer","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":1904,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#smask1-and-aux2","grade":"named-only","row":1909,"section":"`SMASK1` and `AUX2`","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":1912,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#what-the-guest-sends-for-one-shaded-triangle-row","grade":"named-only","row":1913,"section":"What the guest sends for one shaded triangle row","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#rex1-true-lines-what-the-irix-62-gl-sends","grade":"named-only","row":1915,"section":"REX1 true lines: what the IRIX 6.2 GL sends","state":"To do"}
-{"doc":"devices/rex1/getimage-and-stipple.md#opcode-3-in-the-other-software","grade":"named-only","row":1971,"section":"Opcode 3 in the other software","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":1990,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":1997,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#2-initfrac-command-bit-18-0x40000","grade":"named-only","row":2002,"section":"2. `INITFRAC` (command bit 18, 0x40000)","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#1-a-patterned-row-without-length32-and-without-xycontinue","grade":"named-only","row":2003,"section":"1. A patterned row without `LENGTH32` and without `XYCONTINUE`","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#2-initfrac-command-bit-18-0x40000","grade":"named-only","row":2004,"section":"2. `INITFRAC` (command bit 18, 0x40000)","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#1-a-patterned-row-without-length32-and-without-xycontinue","grade":"named-only","row":2005,"section":"1. A patterned row without `LENGTH32` and without `XYCONTINUE`","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":2010,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":2011,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#1-the-command-bits","grade":"named-only","row":2454,"section":"1. The command bits","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#rwmask","grade":"named-only","row":2563,"section":"`RWMASK`","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":2849,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":2984,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":3082,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":3580,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#stippled-lines","grade":"named-only","row":4315,"section":"Stippled lines","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#quick-answers","grade":"named-only","row":4350,"section":"Quick answers","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#rwmask","grade":"named-only","row":4351,"section":"`RWMASK`","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#rwmask","grade":"named-only","row":4358,"section":"`RWMASK`","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#rwmask","grade":"named-only","row":4360,"section":"`RWMASK`","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#1-the-command-bits","grade":"named-only","row":4363,"section":"1. The command bits","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#what-the-guest-sends-for-one-shaded-triangle-row","grade":"named-only","row":4710,"section":"What the guest sends for one shaded triangle row","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#what-the-guest-sends-for-one-shaded-triangle-row","grade":"named-only","row":4712,"section":"What the guest sends for one shaded triangle row","state":"To do"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":1841,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":1860,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":1889,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":1891,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":1904,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":1909,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":1912,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":1913,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-lines-libglcoreso","grade":"understood","row":1915,"section":"OpenGL lines (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":1971,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":1990,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":1997,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":2002,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":2003,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":2004,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":2005,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":2010,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":2011,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":2454,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":2563,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":2849,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":2984,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":3082,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":3580,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":4315,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":4350,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":4351,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":4358,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":4360,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-context-and-state-libglcoreso","grade":"understood","row":4363,"section":"OpenGL context and state (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":4710,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":4712,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
 {"doc":"devices/rex1/span-and-pattern-rules.md#3-a-row-whose-end-is-before-its-start","grade":"understood","row":4715,"section":"3. A row whose end is before its start","state":"Done"}
-{"doc":"devices/rex1/shaded-drawing.md#what-the-guest-sends-for-one-shaded-triangle-row","grade":"named-only","row":4720,"section":"What the guest sends for one shaded triangle row","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":4721,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#rex1-true-lines-what-the-irix-62-gl-sends","grade":"named-only","row":4723,"section":"REX1 true lines: what the IRIX 6.2 GL sends","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#rex1-true-lines-what-the-irix-62-gl-sends","grade":"named-only","row":4724,"section":"REX1 true lines: what the IRIX 6.2 GL sends","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#rex1-true-lines-what-the-irix-62-gl-sends","grade":"named-only","row":4725,"section":"REX1 true lines: what the IRIX 6.2 GL sends","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#colour-along-the-line","grade":"named-only","row":4726,"section":"Colour along the line","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#colour-along-the-line","grade":"named-only","row":4728,"section":"Colour along the line","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#colour-along-the-line","grade":"named-only","row":4729,"section":"Colour along the line","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#colour-along-the-line","grade":"named-only","row":4736,"section":"Colour along the line","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#colour-along-the-line","grade":"named-only","row":4737,"section":"Colour along the line","state":"To do"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":4720,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-spans-triangles-and-pixels-libglcoreso","grade":"understood","row":4721,"section":"OpenGL spans, triangles and pixels (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-lines-libglcoreso","grade":"understood","row":4723,"section":"OpenGL lines (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-lines-libglcoreso","grade":"understood","row":4724,"section":"OpenGL lines (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-lines-libglcoreso","grade":"understood","row":4725,"section":"OpenGL lines (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-lines-libglcoreso","grade":"understood","row":4726,"section":"OpenGL lines (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-lines-libglcoreso","grade":"understood","row":4728,"section":"OpenGL lines (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-lines-libglcoreso","grade":"understood","row":4729,"section":"OpenGL lines (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-lines-libglcoreso","grade":"understood","row":4736,"section":"OpenGL lines (`libGLcore.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#opengl-lines-libglcoreso","grade":"understood","row":4737,"section":"OpenGL lines (`libGLcore.so`)","state":"Done"}
 {"doc":"","grade":"named-only","row":4904,"section":"","state":"To do"}
 {"doc":"","grade":"named-only","row":4926,"section":"","state":"To do"}
 {"doc":"","grade":"named-only","row":4997,"section":"","state":"To do"}
 {"doc":"","grade":"named-only","row":5096,"section":"","state":"To do"}
 {"doc":"","grade":"named-only","row":5102,"section":"","state":"To do"}
+{"doc":"","grade":"named-only","row":5120,"section":"","state":"To do"}
 {"doc":"","grade":"named-only","row":5208,"section":"","state":"To do"}
 {"doc":"","grade":"named-only","row":5250,"section":"","state":"To do"}
 {"doc":"","grade":"named-only","row":5252,"section":"","state":"To do"}
@@ -165,42 +166,42 @@
 {"doc":"","grade":"named-only","row":5780,"section":"","state":"To do"}
 {"doc":"","grade":"named-only","row":5798,"section":"","state":"To do"}
 {"doc":"","grade":"named-only","row":5800,"section":"","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":5805,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":5806,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#2-initfrac-command-bit-18-0x40000","grade":"named-only","row":5984,"section":"2. `INITFRAC` (command bit 18, 0x40000)","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#lsmode-length-and-repeat","grade":"named-only","row":5985,"section":"LSMODE: length and repeat","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#lsmode-length-and-repeat","grade":"named-only","row":5987,"section":"LSMODE: length and repeat","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#lsmode-length-and-repeat","grade":"named-only","row":5989,"section":"LSMODE: length and repeat","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#the-stipple-save-command-opcode-2-inferred","grade":"named-only","row":5990,"section":"The stipple-save command (opcode 2, inferred)","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#1-a-patterned-row-without-length32-and-without-xycontinue","grade":"named-only","row":6107,"section":"1. A patterned row without `LENGTH32` and without `XYCONTINUE`","state":"To do"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":5805,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":5806,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":5984,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":5985,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":5987,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":5989,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":5990,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":6107,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
 {"doc":"platforms/lg1/window-origin-and-clip.md#3-where-16-does-appear","grade":"named-only","row":6109,"section":"3. Where 16 does appear","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":6170,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":6205,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":6206,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#lsmode-length-and-repeat","grade":"named-only","row":6261,"section":"LSMODE: length and repeat","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":6263,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#lsmode-length-and-repeat","grade":"named-only","row":6365,"section":"LSMODE: length and repeat","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#lsmode-length-and-repeat","grade":"named-only","row":6366,"section":"LSMODE: length and repeat","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":6725,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":7192,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#1-a-patterned-row-without-length32-and-without-xycontinue","grade":"named-only","row":7433,"section":"1. A patterned row without `LENGTH32` and without `XYCONTINUE`","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":7471,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#1-the-command-bits","grade":"named-only","row":7473,"section":"1. The command bits","state":"To do"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":6170,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":6205,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":6206,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":6261,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":6263,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":6365,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":6366,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":6725,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":7192,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":7433,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":7471,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":7473,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
 {"doc":"platforms/lg1/board-config-byte.md#who-reads-the-0x2c-word","grade":"named-only","row":7537,"section":"Who reads the +0x2c word","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":7988,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":7989,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/shaded-drawing.md#2-colour-to-pixel-truncation-or-dither","grade":"named-only","row":7990,"section":"2. Colour to pixel: truncation or dither","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":8112,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":8115,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":8116,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
-{"doc":"devices/rex1/README.md#the-405g-power-on-test-code-reading-established-binary-405d-has-none","grade":"named-only","row":8155,"section":"The 4.0.5G power-on test (code reading established [binary]; 4.0.5D has none)","state":"To do"}
-{"doc":"devices/rex1/getimage-and-stipple.md#opcode-3-in-the-other-software","grade":"named-only","row":8160,"section":"Opcode 3 in the other software","state":"To do"}
-{"doc":"devices/rex1/getimage-and-stipple.md#opcode-3-in-the-other-software","grade":"named-only","row":8181,"section":"Opcode 3 in the other software","state":"To do"}
-{"doc":"devices/rex1/getimage-and-stipple.md#opcode-3-in-the-other-software","grade":"named-only","row":8315,"section":"Opcode 3 in the other software","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#1-a-patterned-row-without-length32-and-without-xycontinue","grade":"named-only","row":8496,"section":"1. A patterned row without `LENGTH32` and without `XYCONTINUE`","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#lsmode-length-and-repeat","grade":"named-only","row":8497,"section":"LSMODE: length and repeat","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#lsmode-length-and-repeat","grade":"named-only","row":8599,"section":"LSMODE: length and repeat","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#lsmode-length-and-repeat","grade":"named-only","row":8600,"section":"LSMODE: length and repeat","state":"To do"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":7988,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":7989,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":7990,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":8112,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":8115,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":8116,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":8155,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-pixel-read-libglso","grade":"understood","row":8160,"section":"IRIS GL pixel read (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-pixel-read-libglso","grade":"understood","row":8181,"section":"IRIS GL pixel read (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-pixel-read-libglso","grade":"understood","row":8315,"section":"IRIS GL pixel read (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":8496,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-clear-pattern-and-box-libglso","grade":"understood","row":8497,"section":"IRIS GL clear, pattern and box (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":8599,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
+{"doc":"devices/rex1/routines.md#iris-gl-lines-dither-and-set-up-libglso","grade":"understood","row":8600,"section":"IRIS GL lines, dither and set-up (`libgl.so`)","state":"Done"}
 {"doc":"platforms/lg1/window-origin-and-clip.md#1-the-window-origin-xywin","grade":"named-only","row":8878,"section":"1. The window origin: `XYWIN`","state":"To do"}
 {"doc":"AGENTS.md#working-rules","grade":"named-only","row":8958,"section":"Working rules","state":"To do"}
 {"doc":"platforms/lg1/board-config-byte.md#who-reads-the-0x2c-word","grade":"named-only","row":8959,"section":"Who reads the +0x2c word","state":"To do"}
@@ -235,7 +236,7 @@
 {"doc":"platforms/lg1/README.md#x-server-the-drawing-commands-it-issues","grade":"named-only","row":9307,"section":"X server: the drawing commands it issues","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#the-call-chain-binary","grade":"named-only","row":9309,"section":"The call chain [binary]","state":"To do"}
 {"doc":"platforms/lg1/board-config-byte.md#who-reads-the-0x2c-word","grade":"named-only","row":9310,"section":"Who reads the +0x2c word","state":"To do"}
-{"doc":"devices/rex1/true-lines.md#lsmode-length-and-repeat","grade":"named-only","row":9311,"section":"LSMODE: length and repeat","state":"To do"}
+{"doc":"devices/rex1/routines.md#x-server-and-demo","grade":"understood","row":9311,"section":"X server and demo","state":"Done"}
 {"doc":"platforms/lg1/README.md#kernel-and-x-server-irix-53-and-65-what-the-model-needs-beyond-the-prom","grade":"named-only","row":9313,"section":"Kernel and X server (IRIX 5.3 and 6.5): what the model needs beyond the PROM","state":"To do"}
 {"doc":"platforms/lg1/board-config-byte.md#who-reads-the-0x2c-word","grade":"named-only","row":9316,"section":"Who reads the +0x2c word","state":"To do"}
 {"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9317,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
@@ -267,7 +268,7 @@
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9504,"section":"Selection","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9506,"section":"Selection","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#3-choosing-a-windows-display-id-and-mode-word","grade":"named-only","row":9507,"section":"3. Choosing a window's display ID and mode word","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#aux1-and-the-double-buffer","grade":"named-only","row":9510,"section":"`AUX1` and the double buffer","state":"To do"}
+{"doc":"devices/rex1/routines.md#x-server-and-demo","grade":"understood","row":9510,"section":"X server and demo","state":"Done"}
 {"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9512,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
 {"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9517,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
 {"doc":"platforms/lg1/window-move.md#what-repaints-the-area-the-window-left","grade":"named-only","row":9522,"section":"What repaints the area the window left","state":"To do"}
@@ -302,7 +303,7 @@
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9868,"section":"Selection","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#selection","grade":"named-only","row":9870,"section":"Selection","state":"To do"}
 {"doc":"platforms/lg1/colormap-install.md#3-choosing-a-windows-display-id-and-mode-word","grade":"named-only","row":9871,"section":"3. Choosing a window's display ID and mode word","state":"To do"}
-{"doc":"devices/rex1/gl-context-state.md#aux1-and-the-double-buffer","grade":"named-only","row":9875,"section":"`AUX1` and the double buffer","state":"To do"}
+{"doc":"devices/rex1/routines.md#x-server-and-demo","grade":"understood","row":9875,"section":"X server and demo","state":"Done"}
 {"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9877,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
 {"doc":"devices/vc1/did-xmap.md#when-a-window-moves-irix-62-x-server-read-2026-11-25","grade":"named-only","row":9882,"section":"When a window moves (IRIX 6.2 X server, read 2026-11-25)","state":"To do"}
 {"doc":"platforms/lg1/window-move.md#what-repaints-the-area-the-window-left","grade":"named-only","row":9887,"section":"What repaints the area the window left","state":"To do"}
@@ -329,5 +330,5 @@
 {"doc":"devices/vc2/README.md#enable-and-mode","grade":"named-only","row":10255,"section":"Enable and mode","state":"To do"}
 {"doc":"AGENTS.md#working-rules","grade":"named-only","row":10412,"section":"Working rules","state":"To do"}
 {"doc":"AGENTS.md#tools","grade":"named-only","row":10413,"section":"Tools","state":"To do"}
-{"doc":"devices/rex1/span-and-pattern-rules.md#5-the-iris-gl-clear-what-it-does-with-the-current-pattern-and-what-bongo-sets-before-it","grade":"named-only","row":10415,"section":"5. The IRIS GL `clear`: what it does with the current pattern, and what `bongo` sets before it","state":"To do"}
+{"doc":"devices/rex1/routines.md#x-server-and-demo","grade":"understood","row":10415,"section":"X server and demo","state":"Done"}
 {"doc":"platforms/newport/README.md#what-changes-between-an-8-bit-and-a-24-bit-board","grade":"named-only","row":10420,"section":"What changes between an 8-bit and a 24-bit board","state":"To do"}

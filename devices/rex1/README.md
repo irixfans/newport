@@ -102,7 +102,7 @@ The X server issues more command words (0x329 and 0x80329 with the operation and
 
 **Inferred: dither matrix.** REX1's own ordered-dither matrix is unknown ([shaded drawing](shaded-drawing.md#2-colour-to-pixel-truncation-or-dither)). The sgi-origami engine dithers with REX3's 4 by 4 Bayer matrix, which is also the table the generic software path of the IRIX library holds, so no shipped software tells it from the chip's. A REX1 data sheet or a captured frame of a dithered fill from a board would replace it.
 
-The IRIX 6.2 OpenGL library's shaded draws (colour modes, dither, the slope registers), its buffer, mask and clip state and its lines are on [shaded drawing](shaded-drawing.md), [GL context state](gl-context-state.md) and [true lines](true-lines.md).
+The IRIX 6.2 OpenGL library's shaded draws (colour modes, dither, the slope registers), its buffer, mask and clip state and its lines are on [shaded drawing](shaded-drawing.md), [GL context state](gl-context-state.md) and [true lines](true-lines.md). What each routine named on these pages does is listed on [routines](routines.md).
 
 Pixel result, where the code makes it clear: the rectangle commands set every pixel in the closed range [XSTARTI, XENDI] x
 [YSTARTI, YENDI] to the colour (NetBSD's comment says the end coordinates are inclusive; the PROM clear writes XENDI = 1023 and
@@ -218,7 +218,7 @@ and, by matching register-store patterns instead of a function-by-function readi
    chips repository's `platforms/ip20/address-map.md`, which describes the MC side).
 2. `initRex`: wait idle; `XYWIN` = 0x08000800; `CONFIGMODE` = 0x807fe000; `AUX2` = 0x20000000; `COMMAND` GO write 0; `AUX1` = 0.
 3. `rexClear`: wait idle, write `AUX2` = 0x40000000, wait idle, then `COMMAND` = 0x00000329 (an empty logic-operation nibble, so the operation comes from `XSTATE`), `XSTATE` = 0x03ff0000, `XSTARTI` = 0, `YSTARTI` = 0, `XENDI` = 0x3ff, and `YENDI` = 0x2ff written at its
-   GO alias to run it; then the same again with `AUX2` = 0x20000000. So both destination plane groups are cleared. `XSTATE` = 0x03ff0000 reads as operation 3 (replace) in bits 27:24, all eight planes in bits 23:16 and colour 0 in bits 7:0 (inferred; [register list](registers.md#register-xstate)).
+   GO alias to run it; then the same again with `AUX2` = 0x20000000. So both destination plane groups are cleared. Neither PROM image (4.0.5D or 4.0.5G) has an instruction that loads 0x329 without a logic-operation nibble; their fills store 0x30000329. `XSTATE` = 0x03ff0000 reads as operation 3 (replace) in bits 27:24, all eight planes in bits 23:16 and colour 0 in bits 7:0 (inferred; [register list](registers.md#register-xstate)).
 4. `lightInitInfo`: read the board revision byte and monitor type, read the VC1 revision, run the pixel-memory probe described
    under `RWAUX1`, test the graphics-DMA interrupt with a short DMA to memory, then hand the result to the driver framework.
 5. `initClock`: write the 17 clock bytes.
@@ -345,6 +345,10 @@ and the IP20 `ide` image, re-disassembled from the shipped objects. Verdicts per
   as (value & 0xff) << 11. The slope registers (0x50 to 0x58) read back sign-adjusted (bit 19 copied to bit 20). The six SMASK2 to SMASK4 words are named
   by the ide test's own offsets (0x4790 to 0x47a4), and are now all in the register list. After each write the test stores 0 at 0x800 three times (a no-op command at GO),
   so a model that derives read-back values at GO time passes; one that derives them on every write passes too.
+- **A start write replaces the whole word (established as the test's expectation, inferred for the chip).** The helper compares all
+  32 bits read back (0xa853d6d4 to 0xa853d6d8), and the test runs the patterns 0, 0x55555555, 0xaaaaaaaa and 0xffffffff in turn.
+  When it writes `XSTARTI` with the third pattern, `XSTART` still holds the second one, fraction bits set, and the read must be
+  `(value & 0xfff) << 15` alone. So a store to `XSTARTI`, `XSTARTF`, `YSTARTI` or `YSTARTF` leaves nothing of the old start.
 - **Start-up (CONFIRMED)** for the kernel stores in `initRex`, `rexClear`, `initClock`, `lightInitInfo`; the PROM `initRex`-equivalent matches store for store.
 - **Not settled.** `CONFIGMODE` bit 31 inversion and bits 22:13, command bits 21 and 16, the `RWAUX1` outcome meanings.
 
@@ -431,7 +435,23 @@ Checklist: complete
 
 ## Cold read
 
-Last read at a74db074cfee on 2026-12-21: 13 gaps fixed, 6 hardware-only, 22 model approximations listed below.
+Last read at cc09e35b1cf5 on 2026-12-28: 3 gaps fixed, 8 hardware-only, 20 model approximations listed below.
+
+The gaps fixed: what each named routine does ([routines](routines.md)), what a start write does to the old fraction, and which
+routines in the GL library read pixels ([GL context state](gl-context-state.md)).
+
+Hardware-only, each needing a REX1 data sheet or a board test:
+
+1. Reset values of the registers.
+2. `CONFIGMODE` bits 31 and 22:13, the FIFO's depth and drain rate, and what raises its interrupt.
+3. The dither matrix, its phase and amplitude, and what an out-of-range colour draws.
+4. How `RWMASK` and `XSTATE`'s plane mask combine, and how several screen masks and CID nibbles combine.
+5. Which pixel-memory probe outcome a real board gives.
+6. What a pattern row draws after y has reached `YENDI`, and what opcodes 4 to 7 do.
+7. Which nibble of a double-buffered pixel is buffer 0.
+8. Whether an `LSMODE` repeat of 0 means 256 on a line.
+
+Where the model differs from the page or picks a value the page leaves open:
 
 - Reset values: the model resets `XSTATE` to 0x00ff0000, `AUX2` to 0x20000000 and `XYWIN` to 0x08000800 and every other register to 0; the page leaves all reset values unknown.
 - `XSTARTI` (offset 0xc) reads back its 12-bit value; the page says whether it reads back at all is unknown.
@@ -440,16 +460,14 @@ Last read at a74db074cfee on 2026-12-21: 13 gaps fixed, 6 hardware-only, 22 mode
 - The write mask is `RWMASK` | `XSTATE` 23:16 for every draw, host data included; the page grades this inferred and the hardware rule unknown (the 4.0.5G PROM case above is the one shipped conflict).
 - The pixel-memory probe returns outcome 0 and does not model the colour compare; the page grades the choice inferred.
 - The retrace pulse runs at 1/60 s while video is on, and `WCLOCK` reads with bit 6 set; the page has no source for the first and infers the second.
-- The QEMU manual says the PROM clears the board with the empty-nibble command 0x329 and `XSTATE` at reset; the 4.0.5D and 4.0.5G fill routines store 0x30000329 (the kernel's `rexClear` and the X server use 0x329).
+- The QEMU manual says the PROM clears the board with the empty-nibble command 0x329 and `XSTATE` at reset; neither PROM image loads that word, and their fills store 0x30000329 (the kernel's `rexClear` and the X server use 0x329).
 - Opcode-3 pixel reads without bit 21 (0x23, 0xa3, 0x63, 0xe3, 0xeb) are refused as unimplemented; the model runs a pixel read only through the host-data path, and no test covers them. The page says the GL and ide readers leave bit 21 clear.
 - A dashed sloped line with the stipple-advance bit (word 0x3801), and opaque dashes carrying `LSOPAQUE`, are refused; the model's line mask matches only the plain line words.
-- `DITHER` (AUX1 bit 15) applies to RGB draws only; the page says it applies to colour-index draws too, with the effect there unknown.
+- Command bit 15, `DITHER`, applies to RGB draws only; the page says the GL sets it on colour-index draws too, with the effect there unknown.
 - The model's dither phase is window-relative; the page leaves the phase unknown.
 - `MINORSLOPE` stores and reads back all 32 bits; the ide test expects the 17-bit two's-complement result. The line step applies the 17-bit rule.
-- A write to `XSTARTI` or `YSTARTI` replaces the whole 27-bit start word and clears the fraction; the page is silent.
-- `AUX2` plane groups 0 and 2 (none and overlay) are dropped; only groups 1 and 3 are kept.
 - A `ZPATTERN` or `LSPATTERN` GO write after y has reached `YENDI` redraws `YENDI`; the page says the behaviour is unknown.
-- GetImage ignores the `AUX2` plane group and the `AUX1` source-buffer bits (0x30); the page says the read goes over the selected group and buffer.
+- GetImage reads the overlay planes with plane group 2 and the pixel planes with any other, so the CID plane cannot be read, and it ignores the `AUX1` source-buffer bits (0x30); the page says the read goes over the selected group and buffer.
 - Host-data commands (PutImage, tile fill, GetImage) are not steered by `AUX1` `DOUBLEBUF` or `DBLDST`, and their mask is not narrowed to four bits; the tile-fill and GL-context pages infer nibble steering.
 - Clip ID nibble 0 is treated as 0xf (untested), and nibbles other than 0xf on screen masks 2 to 4 are not applied; the model logs the second case once.
 - Any access that is not 32 bits wide gets a bus error; the page says only that every shipped access is 32 bits.

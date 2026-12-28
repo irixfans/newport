@@ -32,7 +32,7 @@ The library chooses `AUX1` in one routine (0x0daad950 to 0x0daad9f8, between `__
 | `GL_FRONT_AND_BACK` | both destination bits | both | 0x22e |
 | anything else | none | none | 0x222 |
 
-The "swapped" state is a context word that flips at every buffer swap; so with the default `GL_BACK` the words alternate 0x23a, 0x226 from frame to frame, as the trace shows (`AUX1` 0x23a at the first clear, then both values alternating). The read routines (`__glRexRenderBitmap`, which reads one pixel with the command word 3) use 0x222 or 0x232, that is `DBLSRC` alone picks the buffer to read. **Established** for the words and their selection; the bit names are the header's (`DBLDST0` 0x4, `DBLDST1` 0x8, `DBLSRC` 0x10, `DOUBLEBUF` 0x20).
+The "swapped" state is a context word that flips at every buffer swap; so with the default `GL_BACK` the words alternate 0x23a, 0x226 from frame to frame, as the trace shows (`AUX1` 0x23a at the first clear, then both values alternating). The pixel-read routines (static ones following `__glRexRenderBitmap`, the first at 0x0da3c36c, which reads one pixel with the command word 3) use 0x222 or 0x232, that is `DBLSRC` alone picks the buffer to read. **Established** for the words and their selection; the bit names are the header's (`DBLDST0` 0x4, `DBLDST1` 0x8, `DBLSRC` 0x10, `DOUBLEBUF` 0x20).
 
 **Buffer numbers.** **[binary]** The kernel's `lightAux1Register` (5.3 `light.o` 0x10001dc8) builds the destination bits from the request: its second field equal to 1 sets `DBLSRC` (read buffer 1), bit 0 of its third field sets `DBLDST0` and bit 1 sets `DBLDST1`. So `DBLDST0` writes buffer 0, `DBLDST1` buffer 1, and `DBLSRC` set reads buffer 1. **Established** for the interface.
 
